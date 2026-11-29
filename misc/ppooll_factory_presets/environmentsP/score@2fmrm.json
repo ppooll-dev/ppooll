@@ -1,7 +1,7 @@
 {
     "ho_st1": {
         "_actwindow": [ "ho_st", 0, 26, 130, 151 ],
-        "act_menu": "fmrm",
+        "act_menu": "(__acts__)",
         "audioON/OFF": 1,
         "chans": 4,
         "def": -1,
@@ -14,7 +14,7 @@
         "rec": 0,
         "screen": 1,
         "stereo": 1,
-        "time": 15093,
+        "time": 16483,
         "vol": 1,
         "vol_ramp": 10,
         "vol_slider": 1,
@@ -45,7 +45,7 @@
         "val2": 0,
         "val3": 0,
         "val4": 0,
-        "input_name": [ "_", "freq", "vol", "par3", "par4" ],
+        "input_name": [ "_", "freq", "vol", "harm", "mod" ],
         "in_lo": [ "_", "-", "-", "-", "-" ],
         "in_hi": [ "_", "-", "-", "-", "-" ],
         "name_user": [ "_", "nn", "nn", "nn", "nn" ],
@@ -55,14 +55,14 @@
         "pars": [ "_", "carrier_freq", "amplitude", "harmonicity", "modindex" ],
         "list_item": [ "_", -2, -2, -2, -2 ],
         "modes": [ "_", "listscale", "listscale", "listscale", "listscale" ],
-        "opt1": [ "_", 20, 0, 0, 0 ],
-        "opt2": [ "_", 2000, 1, 10, 10 ],
-        "opt3": [ "_", 5, 0, 0, 0 ],
+        "opt1": [ "_", 0, 0, 0, 0 ],
+        "opt2": [ "_", 1, 1, 15, 60 ],
+        "opt3": [ "_", 0, 0, 0, 0 ],
         "opt4": [ "_", 0, 0, 0, 0 ],
         "ON": [ "_", 1, 1, 1, 1 ],
         "par_type": [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
         "act_par": "::_::_",
-        "routingPos": [ 36, 620, 766, 953 ],
+        "routingPos": [ 57, 614, 787, 707 ],
         "act": {
             "active_store": 0,
             "master": 0,
@@ -116,29 +116,28 @@
         },
         "ll.blues": {
             "status": [ 0, 1, 0, 0, 0, 0, 1 ],
-            "outputs~": [ "ho_st1~out.1", "_" ],
-            "outputsMix~": [ "no~-no-", "_" ],
-            "chans": [ 2, 2 ],
-            "levels": [ 0.146, 0.146, 0, 0, 10, 0, 0.5 ]
+            "outputs~": [ "ho_st1~out.1", "_", "_", "_" ],
+            "outputsMix~": [ "no~-no-", "_", "_", "_" ],
+            "chans": [ 4, 4 ],
+            "levels": [ 0.099, 0.099, 0, 0, 10, 0, 0.5 ]
         },
-        "carrier_freq": [ 49.55741851502512, 432.48580222612554, 685.9988687282971, 589.7949569006594 ],
-        "harmonicity": [ 3.456800619802043, 0.728, 3.12728712648843, 1.754 ],
-        "modindex": [ 1.2908323389469032, 3.684, 2.456, 2.456 ],
+        "carrier_freq": [ 6171.119724694866, 28.49726569482593, 52.332053168294415, 344.699407361124 ],
+        "harmonicity": [ 0.15, 0.3, 0.44999999999999996, 0.6 ],
+        "modindex": [ 10.524000000000001, 10.524000000000001, 10.524000000000001, 10.524000000000001 ],
         "fm-fmaudio-mix": 0
     },
     "score@1": {
         "_actwindow": [ "score@", 222, 30, 1707, 814 ],
         "auto_sel_edit": 1,
-        "bars": 4,
         "clear_": -1,
-        "current_pos": 0,
+        "current_pos": 1346,
         "dict2score@pos": -1,
-        "disp_props": [ 0, 0, 0, 0, 1, 0, 0, 1, 1 ],
+        "disp_config": -1,
         "disp_size": [ 1286, 784 ],
-        "disp_x": [ 0, 1434.4 ],
+        "disp_x": [ 0, 2200 ],
         "disp_y": [ 20, 20000 ],
         "event2text": -1,
-        "event_params": "freq vol index par3 par4",
+        "event_params": "freq vol harm mod",
         "generative": -1,
         "get_end": -1,
         "import_spear": -1,
@@ -151,27 +150,22 @@
         "new_event_w": -1,
         "output_select": "pars2ppooll",
         "ramps": [ 10, 10, 10, 10 ],
-        "read_": -1,
         "score": 0,
         "score2text": -1,
-        "score_length": 1304,
+        "score_length": 2000,
         "sel_clear": -1,
         "sel_edit": -1,
         "solo": 0,
         "speakers": -1,
         "speed2all": 0,
         "staff": 1,
-        "staff_colors": [ 60, 70, 40, 60, 90, 80, 75, 130, 110 ],
         "start_at": 0,
         "startstop": 0,
         "text2score": -1,
         "trackpad": 1,
-        "verbose_print": 1,
-        "voices": 4,
-        "white_log": 0,
-        "white_offset": 0,
-        "write_": -1,
-        "zoom_b_x": 0,
+        "verbose_print": 0,
+        "voices": 5,
+        "zoom_b_x": [ 0, 1 ],
         "zoom_b_y": 0,
         "act": {
             "active_store": 0,
@@ -182,7 +176,21 @@
         },
         "sub": {
             "sel_edit": {
-                "u212016448": [ "data", 0, 16, 1, 0, 1, 0, 0.24240527093675884, 0, 0, 0.3718, 0.2424, 0, 0, 1, 0.1091, 0, 0, "curve", "data", 1, 20, 1, 0, 1, 0, 0, 0, 0, 0.02, 1, 0, 0, 0.83, 1, 0, 0, 1, 0, 0, 0, "curve", "data", 2, 12, 1, 0, 1, 0, 0.01, 0, 0, 1, 0.01, 0, 0, "curve", "data", 3, 24, 1, 0, 1, 0, 0.2, 0, 0, 0.017400000000000002, 0.7697, 0, 0, 0.14100000000000001, 0.2727, 0, 0, 0.6236, 0.4, 0, 0, 1, 0.1879, 0, 0, "curve", "data", 4, 16, 1, 0, 1, 0, 0.1333, 0, 0, 0.5943, 0.1273, 0, 0, 1, 0.5879, 0, 0, "curve" ]
+                "u212016448": [ "data", 0, 16, 1, 0, 1, 0, 0.24240527093675884, 0, 0, 0.3718, 0.2424, 0, 0, 1, 0.1091, 0, 0, "curve", "data", 1, 20, 1, 0, 1, 0, 0, 0, 0, 0.02, 1, 0, 0, 0.83, 1, 0, 0, 1, 0, 0, 0, "curve", "data", 2, 12, 1, 0, 1, 0, 0.01, 0, 0, 1, 0.01, 0, 0, "curve", "data", 3, 4, 1, 0, 1, "curve" ]
+            }
+        },
+        "display_config": {
+            "bars": 0,
+            "color_destination": "index",
+            "disp_props": [ 0, 0, 0, 0, 1, 0, 0, 1, 1 ],
+            "staff_colors": [ 50, 30, 0, 0, 50, 0, 0, 0, 0 ],
+            "white_log": 5,
+            "white_offset": 0,
+            "window_bar": 0,
+            "dict_event_labels": {
+                "get_dict": {
+                    "bindto": 1
+                }
             }
         },
         "ll.blues": {

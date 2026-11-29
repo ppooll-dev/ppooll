@@ -173,15 +173,19 @@ const modifiers_map = {
 	6: ["shift+ctrl","paste_at_click-pos_keep_freq"]
 }
 
-let ap, tp, sel_edit_w; //_____patchers
-// ____________________________________max-pbjects
+let ap, tp, sep, dcp; //_____patchers
+// ____________________________________max-objects
 let fun, linev8, events_ui, current_pos;
 //_____________________________________objects
 let score_o = {}; //the score_object, displayed and played from, pos:
+//let sds = {};
 let event_o = {};
 let sel_data = {}; //selected by rectangle, -> no whole events
 let rec_o = {};
 let rec_voice = {};
+let index_labels_o = {};
+let event_labels_o = {};
+let color_o = {};
 //_____________________________________arrays
 let selected_events = []; //event# if whole event(s) selected
 let fun_values = [];
@@ -199,54 +203,67 @@ let custom_labels = [];
 let default_fun = ["data", 0, 12, 1, 0, 1, 0, 0.32, 0, 0, 1, 0.32, 0, 0, "curve", "data", 1, 20, 1, 0, 1, 0, 0, 0, 0, 0.02, 1, 0, 0, 0.83, 1, 0, 0, 1, 0, 0, 0, "curve", "data", 2, 12, 1, 0, 1, 0, 0.18, 0, 0, 1, 0.82, 0, 0, "curve", "data", 3, 12, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, "curve", "data", 4, 12, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, "curve"];
 
 // ___________________________________params
-let voicesV = 12;
-let fun_out_store = 0;
-let sel_whole_events = true;
-let score_end = 20000;
-let do_loop;
+let chansout = 2;
+let current_fun;
 let d_left, d_right, df_low, df_high;
-let dy_low, dy_high;
-let width, height, yrange, curr_height, yr_offset;
-let open_sel_edit;
-let fun_state;
-
+let default_index = 1;
 let dispActive = 1;
+let do_loop;
+let dy_low, dy_high;
+let editwActive = 0;
 let event_ID = 0;
-let playpos = 0;
-let recpos = 0;
-let loopstart = 100;
+let e_length = 5;
+let fun_get_skip = 0;
+let fun_out_store = 0;
+let fun_state;
 let loopend = 1000;
-let start_stop = 0;
-let solo_event = 0;
-let rec2o = 0;
+let loopstart = 100;
+let mute_actout = false;
 let mvSize = 0;
-let event_pars = 5;
+let open_sel_edit;
+let playpos = 0;
 let sel_edit_par = 0;
 let sel_edit_par_name;
 let sel_edit_point;
+let sel_whole_events = true;
+let score_end = 20000;
+let solo_event = 0;
+let start_stop = 0;
 let store_fun_out = 0;
-let fun_get_skip = 0;
-let current_fun;
 let v_post = 0;
-let mute_actout = false;
-let editwActive = 0;
-let chansout = 2;
+let voicesV = 12;
+
+
+let width, height, yrange, curr_height, yr_offset;
 let write_label = -1;
-
-
+//////////////////////////TODO
+let recpos = 0;
+let rec2o = 0;
+// ########################################################################
+// ########################################################################
+// ########################################################################
+// ########################################################################
 // ___________________________________________________________init & general
 var ready = 0;
 function init(){
-	tp = this.patcher.parentpatcher;
+	//tp = this.patcher.parentpatcher;
 	ap = this.patcher;
+	dcp = ap.getnamed("display_config").subpatcher();
+		//return;
+	//sub_w = ap.getnamed("sub").subpatcher();
+
 	sub_w = ap.getnamed("sub").subpatcher();
-	sel_edit_w = sub_w.getnamed("sel_edit").subpatcher();
+	sep = sub_w.getnamed("sel_edit").subpatcher();
 	play_w = sub_w.getnamed("mc_play").subpatcher();
-	
+	fun = sep.getnamed("fun");	
+
 	linev8 = ap.getnamed("line@");
 	events_ui = ap.getnamed("events");
 	current_pos = ap.getnamed("current_pos");
-	fun = sel_edit_w.getnamed("fun");	
+	
+
+	//store_display_settings()
+	//sds = score_o["display_settings"];
 	
 	let pat = ap.getnamed("pat"); //pattrstorage, get values from the max-patch
 	pat.message("getdisp_size");
@@ -255,17 +272,35 @@ function init(){
 	pat.message("getll.blues::chans");
 	pat.message("getloop_se");
 	pat.message("getmute@stop");
-	pat.message("getevent_params");
-	pat.message("getlabel");
+    
+
+
+
 	
+	from_dict();
 	ready = 1;
 }
 function event_params(p){
 	param_names = p.split(" ");
-	event_pars = param_names.length;
+	e_length = param_names.length;
+	
+	const m = ap.getnamed("label");
+	const cm = m.getvalueof();
+	m.message("clear");
+	m.message("append", "off");
+	m.message("append", "event#");
+	m.message("append", "event#_txt");
+	m.message("append", "index");
+	m.message("append", "index_txt");
+	param_names.forEach((n) => {
+		m.message("append", n);
+	});
+	m.message("set", cm);
+	
+	fun.message("chans", e_length);
 }
 function bang(){
-	//post("bang");
+	post("bang\n");
 	mgraphics.redraw();
 	to_dict("noopen");
 	get_end();
@@ -277,13 +312,25 @@ function act_out(...m){
 	let mess = m.shift();
 	if (mess === "clear_") clear_();
 	if (mess === "dict2score@pos") from_dict("at");
+	if (mess === "disp_config") disp_config_w();
 	if (mess === "disp_size") disp_size(...m);
 	if (mess === "disp_x") disp_x(...m);
 	if (mess === "disp_y") disp_y(...m);
+	
+	if (mess === "display_config::bars") {score_o["display_settings"]["bars"] = Number(m); mgraphics.redraw();};
+	if (mess === "display_config::disp_props") {score_o["display_settings"]["disp_props"] = m; mgraphics.redraw();};
+	if (mess === "display_config::staff_colors") {score_o["display_settings"]["staff_colors"] = m; mgraphics.redraw();};
+	if (mess === "display_config::color_destination") {score_o["display_settings"]["color_destination"] = m[0]; mgraphics.redraw();};
+	
+	if (mess === "display_config::white_log") {score_o["display_settings"]["white_log"] = Number(m); mgraphics.redraw();};
+	if (mess === "display_config::white_offset") {score_o["display_settings"]["white_offset"] = Number(m); mgraphics.redraw();};
+	if (mess === "staff") {score_o["display_settings"]["staff"] = Number(m); mgraphics.redraw();};
+	if (mess === "event_params") {score_o["display_settings"]["event_params"] = m[0]; event_params(...m);}
+	
 	if (mess === "event2text") to_dict("sel");
-	if (mess === "event_params") event_params(...m);
+	
 	if (mess === "get_end") get_end();
-	if (mess === "label") {write_label = Number(m); mgraphics.redraw();};
+	if (mess === "label") {score_o["display_settings"]["label"] = Number(m); mgraphics.redraw();};
 	if (mess === "ll.blues::chans") blueschans(...m);
 	if (mess === "loop") loop(Number(m));
 	if (mess === "loop_se") loop_se(...m);
@@ -294,14 +341,14 @@ function act_out(...m){
 	if (mess === "score2text") to_dict();
 	if (mess === "score_length") score_length(Number(m));
 	if (mess === "solo") solo(Number(m));
-	if (mess === "staff" || mess === "bars" || mess === "disp_props" || mess === "staff_colors") mgraphics.redraw();
+	
 	if (mess === "start_at") play_w.getnamed("pos").message(Number(m)); //play(Number(m)-1);
 	if (mess === "startstop") start_stop = Number(m);
 	if (mess === "text2score") from_dict();
 	if (mess === "rec_ob") rec_ob(Number(m));
 	if (mess === "verbose_print") v_post = Number(m);
 	if (mess === "voices") voices(Number(m));
-	if (mess === "white_log" || mess === "white_offset") mgraphics.redraw();
+	
 	if (mess === "zoom_b_x") zoom(...m); //post("xxx",...m);// r_slider("x",...m);
 	if (mess === "zoom_b_y") zoom(m[0]+7);
 }
@@ -425,47 +472,37 @@ function paint() {
   	var bgcolor = [0,0,0,1];
 	mgraphics.set_source_rgba(bgcolor);
 	mgraphics.rectangle(0, 0, width, height);
-	mgraphics.fill();
-	
+	mgraphics.fill();	
 	draw_canvas();
 	draw_loop();
 
 // draw data from score_o
-	let white_log = ap.getnamed("white_log").getvalueof();
-	let white_offset = ap.getnamed("white_offset").getvalueof();
-	let coll = {};
+
+	let xy_temp = {};
 	for (let i = 0; i <= width; i++){ 
 		let pos = Math.floor(llog(i,0,width,d_left,d_right,0));
 		if(score_o[pos] && Object.keys(score_o[pos])) { //.length > 0
-			Object.keys(score_o[pos]).forEach((e) => {
-				let y = score_o[pos][e][0];
-				//let freq = y2f(score_o[pos][e][0]);
-				let vol = score_o[pos][e][1];
-				//if (freq > df_low&& freq < df_high){
+			Object.keys(score_o[pos]).forEach((e) => { //each event at pos
+				let y = score_o[pos][e][0];		
 				if (y_inR(y)){
 					y = y2d(y);        
-					//post(f);
-					//post(selected_events,e,typeof selected_events[0], selected_events.includes(e),"paint\n");
-					if (coll[e]){
+					if (xy_temp[e]){
+						
 						let rgba;
 						if (selected_events.includes(e) || (sel_data[pos] && sel_data[pos].includes(e))){
-							
-							//post("sel_data_paint",sel_data[pos],"\n");
-							rgba = [0,0,1,1];
+							rgba = [0,0,1,1];  //selected event
 						}
 						else {
-							let c = Math.min(Math.max(llog(vol, 0, 1, 0, 1, -white_log) + white_offset/255,0));
-							rgba = [c,c,c,1];
+							rgba = event_color(pos,e);
 						}
 						mgraphics.set_source_rgba(rgba);
-						mgraphics.move_to(coll[e]);
-						//mgraphics.line_to(i,f);
+						mgraphics.move_to(xy_temp[e]);
 						mgraphics.line_to(i,y);
 						mgraphics.stroke();
 					} else {
-						if(write_label > -1) write_labels(i,y,pos,e);
+						if(score_o["display_settings"]["label"] > 0) write_labels(i,y,pos,e);
 					}
-					coll[e] = [i,y];
+					xy_temp[e] = [i,y];
 				}
 			})
 		}
@@ -489,11 +526,32 @@ function paint() {
 	}
 	//post("bb",Object.keys(event_o)[0],"\n");
 }
+function event_color(pos,e){
+	let vol = score_o[pos][e][1];
+	let vol_factor = Math.min(Math.max(llog(vol, 0, 1, 0, 1, score_o["display_settings"]["white_log"] * -1) + score_o["display_settings"]["white_offset"]/255,0));
+	let c = [vol_factor,vol_factor,vol_factor];
+	if (score_o["display_settings"]["colors"] && score_o["display_settings"]["color_destination"]){
+
+		if ((score_o["display_settings"]["color_destination"] === "index")){
+			let idx = score_o["event_data"][e][2];
+			if (score_o["display_settings"]["colors"][idx]){
+				c = score_o["display_settings"]["colors"][idx].map(function(x) { return vol_factor * x / 255 ; });
+			}
+		} else {
+			if (score_o["display_settings"]["colors"][e]){
+				c = score_o["display_settings"]["colors"][e].map(function(x) { return vol_factor * x / 255 ; });
+			}
+		}
+	}
+	//post("ei",e, "color",c,vol_factor ,"\n");
+	
+	return [...c,1];
+}
 function draw_canvas(){
 	if (ap.getnamed("staff").getvalueof() === 1){
-		let sc = ap.getnamed("staff_colors").getvalueof();
+		let sc = dcp.getnamed("staff_colors").getvalueof();
 		let scolors = sc.map(function(x) { return x / 255; });
-		let dp = ap.getnamed("disp_props").getvalueof(); //the toggles
+		let dp = dcp.getnamed("disp_props").getvalueof(); //the toggles
 		let write_freq_note = dp[5] ? 1 : (dp[6] ? 2 : 0);
 		let write_color = scolors[write_freq_note + 4];
 		
@@ -534,7 +592,7 @@ function draw_clefs(c){
 	
 	mgraphics.restore();
 }
-function draw_lines(fl_indx,color,write,write_color){
+function draw_lines(fl_indx,color,write,write_color){ 
 	freq_lines[fl_indx].forEach((midi) => {
 		let f = mtof(midi);
 		let y = f2d(f);
@@ -554,7 +612,7 @@ function draw_lines(fl_indx,color,write,write_color){
 }
 function draw_bars(c,w,cw){
 	//post("the bars", c,w,cw);
-	let b = ap.getnamed("bars").getvalueof() * 100;
+	let b = dcp.getnamed("bars").getvalueof() * 100;
 	for (let i = d_left; i <= d_right; i++){
 		if (i%b === 0) {
 			let posa = i;
@@ -582,18 +640,41 @@ function draw_bars(c,w,cw){
 		}
 	}
 }
-function write_labels(x,y,pos,event){
-	//post("the bars", c,w,cw);
-	let edata = score_o[pos][event];
-	let c = 1;
-	if (custom_labels.length >= event) event = custom_labels[event-1];
-	write_label = Math.min(write_label, event_pars);
-	let txt = (write_label === 0) ? `${event}` : 
-			(write_label === 3 && param_names[2] === "index") ? `${Math.floor(edata[2]*100)}` : 
-							`${edata[write_label-1].toFixed(2)}`;
+function write_labels(x,y,pos,event){	
+	let txt;
+	let c = [1,0.5,0.25];
+	if (score_o["display_settings"]["label"] < 3){
+		if (score_o["display_settings"]["event_labels"] && score_o["display_settings"]["event_labels"][event]) txt = score_o["display_settings"]["event_labels"][event];
+		else if (score_o["display_settings"]["label"] < 2) txt = `${event}`;
+		if ((score_o["display_settings"]["color_destination"] === "event")){
+			if (score_o["display_settings"]["colors"] && score_o["display_settings"]["colors"][e]){
+				c = score_o["display_settings"]["colors"][e].map(function(x) { return x / 255 ; });
+			}
+		}
+	} else { 
+		if (score_o["display_settings"]["label"] < 5){
+			let idx = score_o["event_data"][event][2];
+			if (score_o["display_settings"]["index_labels"] && score_o["display_settings"]["index_labels"][idx]) txt = score_o["display_settings"]["index_labels"][idx];
+			else if (score_o["display_settings"]["label"] < 4) txt = `${idx}`;	
+			if ((score_o["display_settings"]["color_destination"] === "index")){
+				if (score_o["display_settings"]["colors"] && score_o["display_settings"]["colors"][idx]){
+					c = score_o["display_settings"]["colors"][idx].map(function(x) { return x / 255 ; });
+				}
+			}
+		} else {
+			const edata = score_o[pos][event];
+			if (score_o["display_settings"]["label"] === 5 && param_names[0] === "freq"){
+				let freq = y2f(edata[0]);
+				txt = `${freq.toFixed(2)}`;	
+			} else {
+				txt = `${edata[score_o["display_settings"]["label"]-5].toFixed(2)}`;	
+			}
+		}
+	}
+	
 
-	mgraphics.set_source_rgba(c,c/2,c/4,1);
-	mgraphics.move_to(x,y);
+	mgraphics.set_source_rgba(c,1);
+	mgraphics.move_to(x-1,y-1);
 	mgraphics.set_font_size(20);
 	mgraphics.text_path(txt);
 	mgraphics.fill();
@@ -605,6 +686,17 @@ function draw_loop(){
 		mgraphics.rectangle(loop_rect);
 		mgraphics.fill();
 	}
+}
+function disp_config_w(){
+	dcp.message("front");
+	dcp.wind.hastitlebar = 0;
+	//dcp.wind.size = [190,500];	
+	const ap_pos = ap.wind.location;
+	const width = 185;
+	let left = Math.max(0,ap_pos[0] - width);
+	let top = ap_pos[1] + 120;
+	let height = 500;
+	dcp.wind.setlocation(left,top,left + width,top + height);
 }
 // ___________________________________________________________play
 function play(p){
@@ -761,7 +853,9 @@ function evkeys(){
 	ev_keys = ev_keys.filter(e => !isNaN(e));
 }
 function clear_(){
+	const ds = score_o["display_settings"];
 	score_o = {};
+	score_o["display_settings"] = ds;
 	voiceA = [];
 	event_ID = 0;
 	bang();
@@ -774,13 +868,37 @@ function from_dict(at){
 		let pos = ap.getnamed("start_at").getvalueof();
 		post(pos,p2d(pos));
 		paste(p2d(pos),0,1);
-	} else {
+	} else { //_______________also called by init_me
 		score_o = JSON.parse(score_d.stringify());
+		if (score_o["display_settings"]){
+			Object.keys(score_o["display_settings"]).forEach((n,i) => {
+				if (i < 3) ap.getnamed(n).setvalueof(score_o["display_settings"][n]) ;
+				else if ( i < 9) dcp.getnamed(n).setvalueof(score_o["display_settings"][n]) ;
+				//post("setdisp", i, n,score_o["display_settings"][n],"\n");
+			})
+		} else store_display_settings();
 	}
-	bang();
+	//sds = score_o["display_settings"];
+	mgraphics.redraw(); //bang();
+	get_end();
+}
+function store_display_settings(){
+	if (!score_o["display_settings"]) score_o["display_settings"] = {};
+	
+	let disp_c_names = ["staff", "label", "event_params"];
+	disp_c_names.forEach((n) => {
+		score_o["display_settings"][n] = ap.getnamed(n).getvalueof();
+	});
+	
+	disp_c_names = ["disp_props","staff_colors","white_log","white_offset", "bars", "color_destination"];
+	disp_c_names.forEach((n) => {
+		score_o["display_settings"][n] = dcp.getnamed(n).getvalueof();
+	});
+	//sds = score_o["display_settings"];
 }
 function to_dict(o){
 	//post("na",o);
+	//score_o["display_settings"] = sds;
 	let scoreD = sub_w.getnamed("score_dict");
 	if (o === "sel") {
 		let selD = sub_w.getnamed("sel_dict");
@@ -809,9 +927,22 @@ function write(p){
 	score_d.export_json(p);
 }
 function read(p){
+	//post("read\n");
 	score_d.import_json(p);
 	from_dict();
 	zoom(0);
+	///______old files::
+	if (score_o["event_data"][1][2] === "data"){
+		Object.keys(score_o["event_data"]).forEach((e) => {
+			score_o["event_data"][e].splice(2,0,1);
+			//post("oooold",e,);
+		})
+		
+	}
+	get_end();
+	zoom(0);
+	if (!score_o["display_settings"]) store_display_settings();
+	
 }
 function import_spear(s){
 	var f = new File(s);
@@ -863,6 +994,20 @@ function get_end(){
 	ap.getnamed("voices").message(amt);
 	if (v_post > 0) post("voices:",amt, "last_event_ID", event_ID,"score_end",score_end,typeof score_end,"\n");
 }	
+function def_custom_labels(dest,dict){
+	//if (!score_o["display_settings"]) score_o["display_settings"] = {};
+	const d = new Dict(dict);
+	score_o["display_settings"][dest] = JSON.parse(d.stringify());
+	mgraphics.redraw();
+		
+	const len = Object.keys(score_o["display_settings"][dest]).length;
+	const dw = dcp.wind.location;
+	dcp.wind.setlocation(dw[0],dw[1],dw[2],dw[1]+ 380 + len * 18);
+	const cbr = dcp.getnamed("cb").rect;
+	dcp.getnamed("cb").rect = [cbr[0], cbr[1], cbr[2], cbr[1] + (len + 1) * 18 ]
+	//post(cbr,"\n");
+}
+
 // ___________________________________________________________ejies
 //this part is partly copied from ej.function.js, by © Emmanuel Jourdan, e--j dev
 function interp(par, v){
@@ -972,7 +1117,7 @@ function new_event(p1,p2,y1,y2){
 
 	let par_mode = [];
 	let m;
-	for (i=2;i<=event_pars;i++){
+	for (i=2;i<=e_length;i++){
 		
 		if (env_mode[i-2]) m = env_mode[i-2];
 		if (m === "rnd") m = Math.random();
@@ -987,7 +1132,7 @@ function new_event(p1,p2,y1,y2){
 	fun.message(1,y2);
 	current_fun = fun.getvalueof();
 
-	store_fun2score(p1,p2,event_ID);
+	store_fun2score(p1,p2,event_ID,default_index);
 	//let values = [];
 	event_o = {};
 	selected_events = [`${event_ID}`];
@@ -1030,36 +1175,42 @@ function sel_edit(){
 		return ;
 	} 
 	let e = selected_events[0];
-	sel_edit_w.getnamed("event#").message("set", e);
-	sel_edit_w.getnamed("store_button").message("text", "store_sel_edit");	
-	sel_edit_w.getnamed("new_default").message(0);	
+	sep.getnamed("event#").message(e);
+	sep.getnamed("store_button").message("text", "store_sel_edit");	
+	sep.getnamed("new_default").message(0);	
 	let ev_data = score_o["event_data"][e];
-	sel_edit_w.getnamed("start").message(ev_data[0]);
-	sel_edit_w.getnamed("end").message(ev_data[1]);
+	sep.getnamed("start").message(ev_data[0]);
+	sep.getnamed("end").message(ev_data[1]);
+	sep.getnamed("index").message(ev_data[2]);
 	post("ed_new",ev_data[2],"\n" );
-	fun.setvalueof(ev_data.slice(2));
-	current_fun = ev_data.slice(2);
+	if (ev_data[2] === "data"){
+		fun.setvalueof(ev_data.slice(2));
+		current_fun = ev_data.slice(2);
+	} else {
+		fun.setvalueof(ev_data.slice(3));
+		current_fun = ev_data.slice(3);
+	}
 	event_w_hide_freqs(0);
 	fun_par_select(sel_edit_par);
-	sel_edit_w.getnamed("pt").message(0);
+	sep.getnamed("pt").message(0);
 	
 }
 function new_default_w(){	
-	//sel_edit_w.getnamed("store_button").message("text", "store_new_default");	
-	sel_edit_w.getnamed("new_default").message(1);	
-	sel_edit_w.getnamed("label").message("set", sel_edit_par_name);	
+	//sep.getnamed("store_button").message("text", "store_new_default");	
+	sep.getnamed("new_default").message(1);	
+	sep.getnamed("label").message("set", sel_edit_par_name);	
 	fun_par_select(1);	
 	event_w_hide_freqs(1);
 }
 function event_w_hide_freqs(h){	
 	let mobj = ["freq", "kb","sel_clear","start","end","play","store_button","event#"];
 	mobj.forEach((m) => {
-		sel_edit_w.getnamed(m).hidden = h;	
+		sep.getnamed(m).hidden = h;	
 	})
-	sel_edit_w.getnamed("store_nd_header").hidden = 1-h;
-	sel_edit_w.message("front");
-	sel_edit_w.wind.hastitlebar = 0;
-	sel_edit_w.wind.size = [1275,263];		
+	sep.getnamed("store_nd_header").hidden = 1-h;
+	sep.message("front");
+	sep.wind.hastitlebar = 0;
+	sep.wind.size = [1275,263];		
 }
 function sel_clear(){
 	//post("sel_clear");
@@ -1071,7 +1222,7 @@ function sel_clear(){
 		})
 		clean(k);
 	})
-	//sel_edit_w.message("wclose");
+	//sep.message("wclose");
 	bang();
 }
 
@@ -1092,7 +1243,7 @@ function score2event_o(){
 	})
 }
 function insert_interp(prel,func,se) {
-	for (let p = 0; p < event_pars; p++){
+	for (let p = 0; p < e_length; p++){
 		let val = interp(p,prel);
 		let npt = [prel,val,0,0];
 		funA[p].push(npt);
@@ -1102,8 +1253,11 @@ function insert_interp(prel,func,se) {
 function data2event_o(){
 	let events = Object.keys(event_o["event_data"]);
 	events.forEach((e) => {
-		
-		fun_2_funA(score_o["event_data"][e].slice(2));
+		if (ev_data[2] === "data"){
+			fun_2_funA(score_o["event_data"][e].slice(2));
+		} else {
+			fun_2_funA(score_o["event_data"][e].slice(3));
+		}
 
 		let nstart = event_o["event_data"][e][0];
 		let start = score_o["event_data"][e][0];
@@ -1188,7 +1342,7 @@ function sel_rect(){
 		let rright = rleft + Math.abs(rw);
 		let rup = rdown + Math.abs(rh);
 		let p1 = clkscale(rleft,rdown);
-		let p2 = clkscale(rright,rup);
+		let p2 = clkscale(rright,rup);//
 		//post("sel_rect pos:",p1,p2,"\n");
 		for (let pos = p1[0]; pos <= p2[0]; pos++){
 			if (score_o[pos]){
@@ -1201,7 +1355,7 @@ function sel_rect(){
 							if (!event_o[pos]) event_o[pos] = {};
 							event_o[pos][e] = score_o[pos][e]; 
 							if (!event_o["event_data"][e]){
-								event_o["event_data"][e] = [pos,pos];
+								event_o["event_data"][e] = [pos,pos,0];
 							} else {
 								event_o["event_data"][e][1] = pos;
 							}
@@ -1250,6 +1404,8 @@ function paste(x,y,hor){
 					new_evID[e] = [event_ID,npos];
 				} 		
 				new_evID[e][2] = npos;
+				new_evID[e][3] = event_o["event_data"][e][2];
+				//post(k,event_o["event_data"][e],"\n");
 				let event = [...event_o[k][e]];
 				//post("paste: ev_keys",e,new_evID[e],"ok",Object.keys(score_o["event_data"]),"\n");
 				if (!hor){
@@ -1266,6 +1422,7 @@ function paste(x,y,hor){
 			score_o["event_data"][nID] = Object.assign([], event_o["event_data"][e]);
 			score_o["event_data"][nID][0] = new_evID[e][1];
 			score_o["event_data"][nID][1] = new_evID[e][2];
+			score_o["event_data"][nID][2] = new_evID[e][3];
 			if (!hor) fun_set(0,"all", "add", delta_y, score_o["event_data"][nID]); //.slice(2));
 		})
 
@@ -1435,21 +1592,17 @@ function event_points(...l){
 	}
 	bang();	
 }
-function def_custom_labels(...l){
-	custom_labels = l;
-	mgraphics.redraw();
-	//post("cl",custom_labels, custom_labels.length);
-}
-// ___________________________________________________________sel_edit_window
+
+// ___________________________________________________________sepindow
 function check_fun_borders(){
-	for (let i = 0; i < event_pars; i++){
+	for (let i = 0; i < e_length; i++){
 		let np = fun_get(i,-1,0);
 		if (fun_get(i,0,0) != 0) fun_set_x(i,0,0);
 		if (fun_get(i,np-1,0) != 1) fun_set_x(i,np-1,1);
 	}
 }
 function random(r){
-	let w = sel_edit_w.getnamed("end").getvalueof() - sel_edit_w.getnamed("start").getvalueof();
+	let w = sep.getnamed("end").getvalueof() - sep.getnamed("start").getvalueof();
 	let step = 1 / w;
 	post(step);
 	//return; Math.floor(Math.random() * 10 + 1)
@@ -1471,15 +1624,12 @@ function random(r){
 function fun_par_select(c){
 	sel_edit_par = c;
 	sel_edit_par_name = param_names[c];
-	sel_edit_w.getnamed("label").message("set", sel_edit_par_name);	
+	sep.getnamed("label").message("set", sel_edit_par_name);	
 	current_fun = fun.getvalueof();
 	let np = fun_get(sel_edit_par,-1);
-	sel_edit_w.getnamed("pt").message("max", np-1);
-	
-	sel_edit_w.getnamed("freq").hidden = sel_edit_par_name === "freq" ? 0 : 1;
-	sel_edit_w.getnamed("kb").hidden = sel_edit_par_name === "freq" ? 0 : 1;
-	sel_edit_w.getnamed("index").hidden = sel_edit_par_name === "index" ? 0 : 1;
-
+	sep.getnamed("pt").message("max", np-1);	
+	sep.getnamed("freq").hidden = sel_edit_par_name === "freq" ? 0 : 1;
+	sep.getnamed("kb").hidden = sel_edit_par_name === "freq" ? 0 : 1;
 }
 function all(a){
 	fun.message("clear");
@@ -1500,13 +1650,13 @@ function mult(a){
 	fun_set(sel_edit_par,"all","mult",a,"sel");	
 }
 function pt(p){
-	sel_edit_w.getnamed("px").message("set", fun_get(sel_edit_par,p,0)); // fun_state[i-1]);
-	sel_edit_w.getnamed("py").message("set", fun_get(sel_edit_par,p,1)); //fun_state[i]);
+	sep.getnamed("px").message("set", fun_get(sel_edit_par,p,0)); // fun_state[i-1]);
+	sep.getnamed("py").message("set", fun_get(sel_edit_par,p,1)); //fun_state[i]);
 	sel_edit_point = p;	
 	if (sel_edit_par_name === "freq"){		
-		let freq = y2f(sel_edit_w.getnamed("py").getvalueof());
+		let freq = y2f(sep.getnamed("py").getvalueof());
 		mute_actout = true;
-		sel_edit_w.getnamed("freq").message(freq);
+		sep.getnamed("freq").message(freq);
 		mute_actout = false;
 	} 
 }
@@ -1521,13 +1671,14 @@ function freq(f){
 		let p = f2y(f);
 		//post(p);
 		py(p);
-		sel_edit_w.getnamed("py").message("set", p); 
+		sep.getnamed("py").message("set", p); 
 	}
 } // freq box in edit_w
 
 function store_new_default(){
 	default_fun = fun.getvalueof();
-	//post(default_fun);
+	default_index = sep.getnamed("index").getvalueof();
+	//post(default_index);
 }
 function store_sel_edit(){
 	//post(fun.getvalueof(),"_____________________\n");
@@ -1548,9 +1699,9 @@ function store_sel_edit(){
 		
 		let start = Number(keys[0]);
 		let end = Number(keys[keys.length-1]);
-		let n_start = sel_edit_w.getnamed("start").getvalueof(); //new_start
-		let n_end = sel_edit_w.getnamed("end").getvalueof();
-		//let keep = sel_edit_w.getnamed("keep").getvalueof();
+		let n_start = sep.getnamed("start").getvalueof(); //new_start
+		let n_end = sep.getnamed("end").getvalueof();
+		//let keep = sep.getnamed("keep").getvalueof();
 		//n_end = (n_end != keys[keys.length - 1]) ? n_end : -1;	
 		if (n_end < end) {
 			for (let k = n_end+1; k <= end; k++){
@@ -1565,22 +1716,23 @@ function store_sel_edit(){
 				if (Object.keys(score_o[k]).length === 0)  delete score_o[k]; 	
 			}
 		}
-		//let interpol = sel_edit_w.getnamed("interpolate").getvalueof();
+		//let interpol = sep.getnamed("interpolate").getvalueof();
 		event_o = {};
 		//post("endke",end,n_start,n_end,typeof n_start, typeof n_end, n_start<n_end,"\n");
 		current_fun = fun.getvalueof();
-		store_fun2score(n_start,n_end, event);
+		let current_index = sep.getnamed("index").getvalueof();
+		store_fun2score(n_start,n_end, event,current_index);
 		score2event_o();
 	}
 	bang();
-	//if (sel_edit_w.getnamed("keep_open").getvalueof() === 0) sel_edit_w.message("wclose");
+	//if (sep.getnamed("keep_open").getvalueof() === 0) sep.message("wclose");
 
 }
-function store_fun2score(s,e,event){
+function store_fun2score(s,e,event,index){
 	for (let k = s; k <= e; k++){
 		fun_out_store = 1;
 		let fun_x = scale(k, s, e, 0, 1);
-		for (i=0;i<event_pars;i++){
+		for (i=0;i<e_length;i++){
 			//fun.message("setvalue", i, fun_get);
 			fun_values[i] = interp(i,fun_x);
 		}
@@ -1588,7 +1740,7 @@ function store_fun2score(s,e,event){
 		//post("fv",fun_values,"\n");
 	}
 	if (!score_o["event_data"]) score_o["event_data"] = {};
-	score_o["event_data"][event] = [s,e].concat(fun.getvalueof()); //store start,end, fun-data
+	score_o["event_data"][event] = [s, e, index].concat(fun.getvalueof()); //store start,end, fun-data
 	//post("fun", fun.getvalueof(),"\n");
 }
 
@@ -1769,8 +1921,13 @@ function disp_size(x,y){
 }
 // ___________________________________________________________helpers
 function test(a){
-
-	post("test", midinotes[a],   "\n");
+	sub_w = ap.getnamed("sub").subpatcher();
+	sep = sub_w.getnamed("sel_edit").subpatcher();
+	play_w = sub_w.getnamed("mc_play").subpatcher();
+	fun = sep.getnamed("fun");	
+	ready = 1;
+	mgraphics.redraw();
+	//post("test", midinotes[a],   "\n");
 }
 function f_inR(f){
 	return (f > df_low&& f < df_high) ? 1 : 0;
@@ -1838,9 +1995,10 @@ function rect_sort(...l){
 }
 
 function onresize(w,h){
-	bang()
+	mgraphics.redraw();
+	//bang()
 }
 onresize.local = 1; //private
 
-post("score@.js init_me\n");
+post("score@.js init\n");
 messnamed("init_me","bang");
