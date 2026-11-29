@@ -1823,7 +1823,7 @@
                                                     "numoutlets": 1,
                                                     "outlettype": [ "" ],
                                                     "patching_rect": [ 88.99999910593033, 141.79999977350235, 80.0, 19.0 ],
-                                                    "text": "brgb 75 255 75"
+                                                    "text": "brgb 75 255 75, color 0 0 0"
                                                 }
                                             },
                                             {
@@ -1836,7 +1836,7 @@
                                                     "numoutlets": 1,
                                                     "outlettype": [ "" ],
                                                     "patching_rect": [ 178.99999910593033, 141.79999977350235, 68.0, 19.0 ],
-                                                    "text": "brgb 6 0 216"
+                                                    "text": "brgb 6 0 216, color 1 1 1"
                                                 }
                                             },
                                             {
