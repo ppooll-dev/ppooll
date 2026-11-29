@@ -1214,6 +1214,10 @@ function write_preset(name) {
 }
 
 function write_preset_path(fullPath) {
+	if (preset2act) {
+		messnamed(`::${act_name_index}::preset_write_path`, fullPath );
+		return;
+	}
     act_patcher.getnamed("pat").message("write", fullPath);
 
     const presetDict = new Dict();
