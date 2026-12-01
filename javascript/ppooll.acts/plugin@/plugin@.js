@@ -1,5 +1,5 @@
 /*
-    ll.plugin-helper.js
+    plugin@.js
 
     helper for the plugin@ act: hosts VST / VST3 / AU plug-ins (mcs.vst~) and
     Max for Live devices (mcs.amxd~) in one act.
@@ -110,7 +110,7 @@ let vstscan_list = [];
 // set to 0 once plugin@ is settled
 let debug = 0;
 function dpost(...args) {
-    if (debug) post("ll.plugin-helper:", ...args, "\n");
+    if (debug) post("plugin@:", ...args, "\n");
 }
 
 const ll_pm_map = {
@@ -129,7 +129,7 @@ const ll_pm_map = {
 
 function ll_pm(receive, ...args) {
     const fn = ll_pm_map[receive];
-    if (!fn) return post(`ll.plugin-helper: unknown receive '${receive}'\n`);
+    if (!fn) return post(`plugin@: unknown receive '${receive}'\n`);
 
     // flatten a single array argument
     if (args.length === 1 && Array.isArray(args[0])) args = args[0];
@@ -277,7 +277,7 @@ function saveDefaultSelection(indices) {
     section.param_select[currentPlugName] = names.length ? names : [NONE_SELECTED];
     writePluginPrefs(section);
     post(
-        `ll.plugin-helper: saved ${names.length} parameters as default for ${currentPlugName}\n`,
+        `plugin@: saved ${names.length} parameters as default for ${currentPlugName}\n`,
     );
 }
 
@@ -307,7 +307,7 @@ function toggleFavorite(add) {
     const list = favorites().filter((f) => f !== currentPlug);
     if (add) list.push(currentPlug);
     setFavorites(list);
-    post(`ll.plugin-helper: ${add ? "added" : "removed"} favorite ${displayName(currentPlug)}\n`);
+    post(`plugin@: ${add ? "added" : "removed"} favorite ${displayName(currentPlug)}\n`);
 }
 
 //
@@ -347,7 +347,7 @@ function withLive(fn) {
     try {
         result = fn(live);
     } catch (e) {
-        post("ll.plugin-helper: plugin state error:", e.message, "\n");
+        post("plugin@: plugin state error:", e.message, "\n");
     }
     live.message("bindto", UNBOUND);
     return result;
@@ -1022,7 +1022,7 @@ function updateNames(names) {
 
     const changed = names.filter((n, i) => n !== allParamNames[i]).length;
     post(
-        `ll.plugin-helper: ${currentPlugName} renamed its parameters (${changed} changed, ${names.length} now)\n`,
+        `plugin@: ${currentPlugName} renamed its parameters (${changed} changed, ${names.length} now)\n`,
     );
     allParamNames = names;
 
@@ -1059,7 +1059,7 @@ function collectParams() {
     }
 
     isCollectingParams = false;
-    post(`ll.plugin-helper: ${currentPlugName} has ${n} parameters\n`);
+    post(`plugin@: ${currentPlugName} has ${n} parameters\n`);
 
     if (pendingState) {
         dpost("applying the state recalled while the plugin was loading");
@@ -1108,7 +1108,7 @@ function collectParams() {
     } else {
         // big plugin, nothing stored: let the user choose
         post(
-            `ll.plugin-helper: more than ${maxAutoParams()} parameters -- choose which ones get flonums\n`,
+            `plugin@: more than ${maxAutoParams()} parameters -- choose which ones get flonums\n`,
         );
         applySelection([]);
         openSelector("no stored selection");
@@ -1329,7 +1329,7 @@ function openSelector(reason = "") {
     dpost(`opening selector (${reason})`);
     const sp = getSelector();
     if (!sp) {
-        error("ll.plugin-helper: no param_selector subpatcher, using first params\n");
+        error("plugin@: no param_selector subpatcher, using first params\n");
         applySelection(range(1, Math.min(maxAutoParams(), allParamNames.length)));
         return;
     }
@@ -1583,7 +1583,7 @@ function vst_folder(selection) {
         const path =
             currentFiles[selection] || (currentPath === "auto" ? selection : null);
         if (!path) {
-            post("ll.plugin-helper: don't know where to find " + selection + "\n");
+            post("plugin@: don't know where to find " + selection + "\n");
             return;
         }
         if (currentPath) pp.getnamed("def_folder").message(currentPath);
