@@ -2,7 +2,7 @@
     "ho_st1": {
         "_actwindow": [ "ho_st", 0, 26, 130, 151 ],
         "act_menu": "(__acts__)",
-        "audioON/OFF": 1,
+        "audioON/OFF": 0,
         "chans": 4,
         "def": -1,
         "envi_menu": "score@2fmrm",
@@ -14,7 +14,7 @@
         "rec": 0,
         "screen": 1,
         "stereo": 1,
-        "time": 16483,
+        "time": 68720,
         "vol": 1,
         "vol_ramp": 10,
         "vol_slider": 1,
@@ -70,7 +70,7 @@
             "tetris_menu": "(tetris)",
             "title_menu": ""
         },
-        "input_menu": "midi",
+        "input_menu": "ppooll",
         "on/off": 1,
         "routingW": 0,
         "throttle": 0,
@@ -130,14 +130,13 @@
         "_actwindow": [ "score@", 222, 30, 1707, 814 ],
         "auto_sel_edit": 1,
         "clear_": -1,
-        "current_pos": 1346,
+        "current_pos": 0,
         "dict2score@pos": -1,
         "disp_config": -1,
         "disp_size": [ 1286, 784 ],
         "disp_x": [ 0, 2200 ],
         "disp_y": [ 20, 20000 ],
         "event2text": -1,
-        "event_params": "freq vol harm mod",
         "generative": -1,
         "get_end": -1,
         "import_spear": -1,
@@ -148,7 +147,7 @@
         "mute@stop": 1,
         "mv_size": 0,
         "new_event_w": -1,
-        "output_select": "pars2ppooll",
+        "output_select": "to_ppooll",
         "ramps": [ 10, 10, 10, 10 ],
         "score": 0,
         "score2text": -1,
@@ -164,9 +163,10 @@
         "text2score": -1,
         "trackpad": 1,
         "verbose_print": 0,
-        "voices": 5,
-        "zoom_b_x": [ 0, 1 ],
+        "voices": 4,
+        "zoom_b_x": 0,
         "zoom_b_y": 0,
+        "def_params": "*custom*",
         "act": {
             "active_store": 0,
             "master": 0,
@@ -187,11 +187,17 @@
             "white_log": 5,
             "white_offset": 0,
             "window_bar": 0,
-            "dict_event_labels": {
+            "dict_edit": {
                 "get_dict": {
                     "bindto": 1
                 }
             }
+        },
+        "send_to_ppooll": {
+            "event_params": "freq vol harm mod",
+            "window_bar": 0,
+            "to_pp_mode": 1,
+            "control@": "control@1"
         },
         "ll.blues": {
             "status": [ 0, 0, 0, 0, 0, 0, 1 ],

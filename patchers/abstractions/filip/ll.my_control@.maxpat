@@ -3,8 +3,8 @@
         "fileversion": 1,
         "appversion": {
             "major": 9,
-            "minor": 1,
-            "revision": 2,
+            "minor": 2,
+            "revision": 1,
             "architecture": "x64",
             "modernui": 1
         },
@@ -72,9 +72,9 @@
                     "maxclass": "newobj",
                     "numinlets": 2,
                     "numoutlets": 2,
-                    "outlettype": [ "bang", "" ],
-                    "patching_rect": [ 301.0, 67.0, 111.0, 22.0 ],
-                    "text": "sel open"
+                    "outlettype": [ "", "" ],
+                    "patching_rect": [ 301.0, 67.0, 66.0, 22.0 ],
+                    "text": "route open"
                 }
             },
             {

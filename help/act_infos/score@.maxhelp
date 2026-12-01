@@ -15,13 +15,193 @@
         "boxes": [
             {
                 "box": {
+                    "bubble": 1,
+                    "bubblepoint": 0.2,
+                    "id": "obj-41",
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 204.5, 1851.0, 312.0, 24.0 ],
+                    "text": "each parameter labeled with index::parameter_name"
+                }
+            },
+            {
+                "box": {
+                    "bubble": 1,
+                    "id": "obj-40",
+                    "linecount": 2,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 204.5, 1814.0, 289.0, 37.0 ],
+                    "text": "list of parameters in index-order,\nprepended with the parameter name"
+                }
+            },
+            {
+                "box": {
+                    "bubble": 1,
+                    "bubblepoint": 0.8,
+                    "id": "obj-39",
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 204.5, 1792.0, 312.0, 24.0 ],
+                    "text": "the list of parameters prepended with the index"
+                }
+            },
+            {
+                "box": {
+                    "fontname": "Arial",
+                    "fontsize": 13.0,
+                    "id": "obj-37",
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1657.0, 118.0, 21.0 ],
+                    "text": "send to ppooll",
+                    "textcolor": [ 0.12941176470588237, 0.5176470588235295, 1.0, 1.0 ]
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-38",
+                    "maxclass": "live.line",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 16.0, 1643.0, 551.0, 5.0 ]
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-33",
+                    "linecolor": [ 0.5763683678354504, 0.5763682295406116, 0.5763682656792625, 1.0 ],
+                    "maxclass": "live.line",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1906.0, 259.5, 5.0 ],
+                    "saved_attribute_attributes": {
+                        "linecolor": {
+                            "expression": "themecolor.live_control_fg_zombie"
+                        }
+                    },
+                    "varname": "line2[1]"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-36",
+                    "linecolor": [ 0.5763683678354504, 0.5763682295406116, 0.5763682656792625, 1.0 ],
+                    "maxclass": "live.line",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1735.0, 259.5, 5.0 ],
+                    "saved_attribute_attributes": {
+                        "linecolor": {
+                            "expression": "themecolor.live_control_fg_zombie"
+                        }
+                    },
+                    "varname": "line2"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-96",
+                    "linecount": 6,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 2007.0, 273.0, 87.0 ],
+                    "text": "parameters are all floats 0..1\nsome reserved names for parameters change this\n- freq will be scaled to 20...20000\n- vol will be logarithmically scaled to 0..1 log 5\n- azimuth will be scaled to 0..360\n- elevation will be scaled to 0..90",
+                    "textcolor": [ 0.611764705882353, 0.611764705882353, 0.611764705882353, 1.0 ]
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-95",
+                    "keymode": 1,
+                    "maxclass": "textedit",
+                    "numinlets": 1,
+                    "numoutlets": 4,
+                    "outlettype": [ "", "int", "", "" ],
+                    "parameter_enable": 0,
+                    "patching_rect": [ 19.0, 1956.0, 264.0, 49.0 ],
+                    "text": "freq vol harm mod",
+                    "varname": "event_params"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-93",
+                    "linecount": 3,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1911.0, 265.0, 47.0 ],
+                    "text": "customize the parameter_names:\n- parameters are separated by blanks.\n- this list also defines the amount of parameters"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-88",
+                    "linecount": 2,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1866.0, 190.0, 33.0 ],
+                    "text": "lists can be folded in control@'s \nrouting window with \"list-in\"",
+                    "textcolor": [ 0.611764705882353, 0.611764705882353, 0.611764705882353, 1.0 ]
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-87",
+                    "linecount": 3,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1746.0, 265.0, 47.0 ],
+                    "text": "different flavours of how data is sent to control@\n- watch control@'s routing window\n- clear it, if you change the choice."
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-86",
+                    "linecount": 3,
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 19.0, 1680.0, 144.0, 47.0 ],
+                    "text": "select a  loaded control@\nscore@ data must be handled via control@"
+                }
+            },
+            {
+                "box": {
+                    "bgcolor": [ 0.125, 0.125, 0.125, 0.42 ],
+                    "fontface": 0,
+                    "fontname": "Arial",
+                    "fontsize": 12.0,
+                    "id": "obj-35",
+                    "items": [ "index(pars)", "as", "list", ",", "par_name(indexes)", "as", "list", ",", "idexes::par_names", "individual" ],
+                    "maxclass": "chooser",
+                    "numinlets": 1,
+                    "numoutlets": 6,
+                    "outlettype": [ "", "", "", "", "", "" ],
+                    "parameter_enable": 0,
+                    "patching_rect": [ 19.0, 1801.0, 182.0, 63.0 ],
+                    "selectioncolor": [ 0.7176470588235294, 0.23921568627450981, 0.23921568627450981, 1.0 ],
+                    "stripecolor": [ 0.17213714979609188, 0.1721371000440022, 0.17213711304501805, 0.4 ],
+                    "useselectioncolor": 1,
+                    "varname": "to_pp_mode"
+                }
+            },
+            {
+                "box": {
                     "id": "obj-32",
                     "linecount": 11,
                     "maxclass": "comment",
                     "numinlets": 1,
                     "numoutlets": 0,
                     "patching_rect": [ 19.0, 1480.0, 429.0, 154.0 ],
-                    "presentation_linecount": 12,
                     "text": "- click&drag in the score to create a new event.\n- ctl-click&drag to create a horizontal event\n- cmd-click&drag to move the score (or on mac with trackpad ON and 2 fingers)\n- cmd-ctl-click&drag to zoom into that area\n- cmd-alt click to select the closest event\n- cmd-alt drag to select more events\n- cmd-alt-ctrl-click to select data\n- alt-click to goto that position and play\n- alt-drag to scrub play\n- shift-click tp paste the selection somewhere\n- shift-ctl-click to paste the selection and keep its frequencies"
                 }
             },
@@ -268,7 +448,7 @@
                     "maxclass": "comment",
                     "numinlets": 1,
                     "numoutlets": 0,
-                    "patching_rect": [ 41.0, 1858.0, 289.0, 20.0 ],
+                    "patching_rect": [ 65.5, 2207.0, 289.0, 20.0 ],
                     "text": "........."
                 }
             },

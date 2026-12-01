@@ -2250,13 +2250,14 @@
     "display_settings": {
         "staff": 1,
         "label": 0,
-        "event_params": "freq vol azimuth elevation distance",
+        "event_params": [ "freq", "vol", "azimuth", "elevation", "distance" ],
         "disp_props": [ 0, 0, 0, 0, 1, 0, 0, 1, 1 ],
         "staff_colors": [ 50, 30, 0, 0, 50, 0, 0, 0, 0 ],
         "white_log": 5,
         "white_offset": 0,
         "bars": 0,
-        "color_destination": "index"
+        "color_destination": "index",
+        "output_select": [ "audio" ]
     },
     "event_data": {
         "1": [ 52, 169, 1, "data", 0, 12, 1, 0, 1, 0, 0.867721863919475, 0, 0, 1, 0.3650021075992923, 0, 0, "curve", "data", 1, 20, 1, 0, 1, 0, 0, 0, 0, 0.02, 1, 0, 0, 0.83, 1, 0, 0, 1, 0, 0, 0, "curve", "data", 2, 12, 1, 0, 1, 0, 0.18, 0, 0, 1, 0.82, 0, 0, "curve", "data", 3, 12, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, "curve" ],

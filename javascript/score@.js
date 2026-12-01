@@ -173,7 +173,7 @@ const modifiers_map = {
 	6: ["shift+ctrl","paste_at_click-pos_keep_freq"]
 }
 
-let ap, tp, sep, dcp; //_____patchers
+let ap, tp, sep, dcp, stp; //_____patchers defined in init
 // ____________________________________max-objects
 let fun, linev8, events_ui, current_pos;
 //_____________________________________objects
@@ -201,7 +201,7 @@ let mscolors = [[1,0,0,1],[0,0,1,1],[0,0.7,0,1],[0,0.5,0.5,1],[0.5,0.7,0,1]];
 let param_names = ["freq","vol","azimuth","elevation","distance"];
 let custom_labels = [];
 let default_fun = ["data", 0, 12, 1, 0, 1, 0, 0.32, 0, 0, 1, 0.32, 0, 0, "curve", "data", 1, 20, 1, 0, 1, 0, 0, 0, 0, 0.02, 1, 0, 0, 0.83, 1, 0, 0, 1, 0, 0, 0, "curve", "data", 2, 12, 1, 0, 1, 0, 0.18, 0, 0, 1, 0.82, 0, 0, "curve", "data", 3, 12, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, "curve", "data", 4, 12, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, "curve"];
-
+const default_params = ["freq vol pan", "freq vol azimuth elevation distance"];
 // ___________________________________params
 let chansout = 2;
 let current_fun;
@@ -219,6 +219,7 @@ let fun_state;
 let loopend = 1000;
 let loopstart = 100;
 let mute_actout = false;
+let reading = false;
 let mvSize = 0;
 let open_sel_edit;
 let playpos = 0;
@@ -255,6 +256,7 @@ function init(){
 	sub_w = ap.getnamed("sub").subpatcher();
 	sep = sub_w.getnamed("sel_edit").subpatcher();
 	play_w = sub_w.getnamed("mc_play").subpatcher();
+	stp = ap.getnamed("send_to_ppooll").subpatcher();
 	fun = sep.getnamed("fun");	
 
 	linev8 = ap.getnamed("line@");
@@ -280,10 +282,43 @@ function init(){
 	from_dict();
 	ready = 1;
 }
-function event_params(p){
-	param_names = p.split(" ");
-	e_length = param_names.length;
+function custom_pars(){
+	//event_params(stp.getnamed("custom_params").getvalueof());
+}
+function event_params(source,p){
+	post("ep", "source:", source,typeof p, p, "\n");
+	// sources: def, dict, stp
+	let ep_men = ap.getnamed("def_params");
+	let stpt = stp.getnamed("event_params");
+	let defp = default_params.includes(p);
 	
+	if(source === "def"){
+		if (p === "*custom*") {
+			stp.message("front");
+			return;	
+		}
+		if(stpt.getvalueof() != p ) stpt.setvalueof(p);
+	} else if (source === "stp") {
+		if (!defp && ep_men.getvalueof() != "*custom*") ep_men.setvalueof("*custom*");
+		//if(stpt.getvalueof() != p ) stpt.setvalueof(p);
+	}
+	else {
+		if (!defp){	
+			if(ep_men.getvalueof() != "*custom*") ep_men.setvalueof("*custom*");
+			stpt.setvalueof(p);
+	 	} else {
+			ep_men.setvalueof(p);
+			stpt.setvalueof(p);
+		}
+	}  
+	param_names = p.split(" ");
+	score_o["display_settings"]["event_params"] = param_names; 
+	e_length = param_names.length;
+	set_label_menu();
+	fun.message("chans", e_length);
+}
+
+function set_label_menu(){
 	const m = ap.getnamed("label");
 	const cm = m.getvalueof();
 	m.message("clear");
@@ -296,17 +331,16 @@ function event_params(p){
 		m.message("append", n);
 	});
 	m.message("set", cm);
-	
-	fun.message("chans", e_length);
 }
 function bang(){
-	post("bang\n");
+	//post("bang\n");
 	mgraphics.redraw();
 	to_dict("noopen");
 	get_end();
 }
 function act_out(...m){
 	if (mute_actout) return;
+	if (reading) return;
 	if (v_post > 1) post("act_out_receiving", m, "\n");
 	
 	let mess = m.shift();
@@ -325,7 +359,17 @@ function act_out(...m){
 	if (mess === "display_config::white_log") {score_o["display_settings"]["white_log"] = Number(m); mgraphics.redraw();};
 	if (mess === "display_config::white_offset") {score_o["display_settings"]["white_offset"] = Number(m); mgraphics.redraw();};
 	if (mess === "staff") {score_o["display_settings"]["staff"] = Number(m); mgraphics.redraw();};
-	if (mess === "event_params") {score_o["display_settings"]["event_params"] = m[0]; event_params(...m);}
+	if (mess === "def_params") event_params("def",m.join(' '));
+	if (mess === "output_select") {
+		score_o["display_settings"]["output_select"] = m; 
+		if (m == "to_ppooll") stp.message("front"); 
+	};
+	
+	if (mess === "send_to_ppooll::event_params") event_params("stp",m.join(' '));
+	if (mess === "send_to_ppooll::to_pp_mode") score_o["display_settings"]["to_pp_mode"] = m;   
+	if (mess === "send_to_ppooll::control@") score_o["display_settings"]["control@"] = m;   
+	
+	
 	
 	if (mess === "event2text") to_dict("sel");
 	
@@ -866,17 +910,25 @@ function from_dict(at){
 		event_o = {};
 		event_o = JSON.parse(score_d.stringify());
 		let pos = ap.getnamed("start_at").getvalueof();
-		post(pos,p2d(pos));
+		//post(pos,p2d(pos));
 		paste(p2d(pos),0,1);
 	} else { //_______________also called by init_me
+		reading = true;
 		score_o = JSON.parse(score_d.stringify());
 		if (score_o["display_settings"]){
-			Object.keys(score_o["display_settings"]).forEach((n,i) => {
-				if (i < 3) ap.getnamed(n).setvalueof(score_o["display_settings"][n]) ;
-				else if ( i < 9) dcp.getnamed(n).setvalueof(score_o["display_settings"][n]) ;
-				//post("setdisp", i, n,score_o["display_settings"][n],"\n");
+			let ap_obj = ["staff", "label","output_select"]; 
+			let dcp_obj = ["disp_props", "staff_colors", "white_log", "white_offset", "bars", "color_destination"];
+			Object.keys(score_o["display_settings"]).forEach((n) => {
+				let nv = score_o["display_settings"][n];
+				if (ap_obj.includes(n)) ap.getnamed(n).setvalueof(nv) ;
+				else if (dcp_obj.includes(n)) dcp.getnamed(n).setvalueof(nv) ;
+				else if (n === "to_pp_mode") stp.getnamed(n).setvalueof(nv) ;
+				else if (n === "control@") stp.getnamed(n).setvalueof(nv) ;
+				else if (n === "event_params") event_params("dict",nv.join(' ')); 
+				else if (v_post > 0) post("from_dict", n,score_o["display_settings"][n],"\n");
 			})
 		} else store_display_settings();
+		reading = false;
 	}
 	//sds = score_o["display_settings"];
 	mgraphics.redraw(); //bang();
@@ -928,9 +980,9 @@ function write(p){
 }
 function read(p){
 	//post("read\n");
+	
 	score_d.import_json(p);
 	from_dict();
-	zoom(0);
 	///______old files::
 	if (score_o["event_data"][1][2] === "data"){
 		Object.keys(score_o["event_data"]).forEach((e) => {
@@ -941,7 +993,6 @@ function read(p){
 	}
 	get_end();
 	zoom(0);
-	if (!score_o["display_settings"]) store_display_settings();
 	
 }
 function import_spear(s){
@@ -1593,7 +1644,7 @@ function event_points(...l){
 	bang();	
 }
 
-// ___________________________________________________________sepindow
+// ___________________________________________________________sel_edit_window
 function check_fun_borders(){
 	for (let i = 0; i < e_length; i++){
 		let np = fun_get(i,-1,0);

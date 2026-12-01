@@ -511,7 +511,7 @@
     "display_settings": {
         "staff": 1,
         "label": 0,
-        "event_params": "freq vol azimuth elevation distance",
+        "event_params": [ "freq", "vol", "azimuth", "elevation", "distance" ],
         "disp_props": [ 1, 1, 0, 0, 0, 0, 0, 1, 1 ],
         "staff_colors": [ 50, 30, 0, 0, 50, 0, 0, 0, 0 ],
         "white_log": 5,
@@ -525,6 +525,7 @@
         "index_labels": {
             "2": [ "big" ],
             "3": [ "small" ]
-        }
+        },
+        "output_select": [ "audio" ]
     }
 }
