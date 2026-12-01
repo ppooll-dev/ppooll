@@ -2641,7 +2641,7 @@
                             },
                             {
                                 "box": {
-                                    "filename": "ll.plugin-helper.js",
+                                    "filename": "plugin@.js",
                                     "id": "obj-3",
                                     "maxclass": "newobj",
                                     "numinlets": 1,
@@ -2652,9 +2652,9 @@
                                         "embed": 0,
                                         "parameter_enable": 0
                                     },
-                                    "text": "v8 ll.plugin-helper",
+                                    "text": "v8 plugin@",
                                     "textfile": {
-                                        "filename": "ll.plugin-helper.js",
+                                        "filename": "plugin@.js",
                                         "flags": 0,
                                         "embed": 0,
                                         "autowatch": 1
