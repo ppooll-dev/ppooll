@@ -3242,7 +3242,7 @@
                                                         "filename": "scl_reader.js",
                                                         "parameter_enable": 0
                                                     },
-                                                    "text": "js scl_reader.js"
+                                                    "text": "v8 scl_reader.js"
                                                 }
                                             },
                                             {

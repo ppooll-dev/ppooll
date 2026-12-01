@@ -121,23 +121,25 @@ function loadAct() {
 
     // load buffers
     if (environment.buffer_host1) {
-
         // if we have dict param "ll_buffers", load from the dict
         //    otherwise, load from pres_menu
-        if(environment.buffer_host1.ll_buffers) {
-            environment.buffer_host1.ll_buffers.buffers.forEach(b => {
+        let llb = environment.buffer_host1.ll_buffers;
+        if (llb && llb._ll_dict !== undefined) llb = llb._ll_dict; // new getdump() format
+
+        if (llb && Array.isArray(llb.buffers)) {
+            llb.buffers.forEach(b => {
                 // if starts with environmentsP/, adjust the file path to read from this
                 //   environment folder
                 // if(b.full_path && b.full_path.startsWith("environmentsP/")){
                 //     b.full_path = `${dict.props.path}/buffers/${b.file_name}`
                 // }
-            })
+            });
 
             const buffer_dict = new Dict("ll_buffers");
-            buffer_dict.parse(JSON.stringify(environment.buffer_host1.ll_buffers));
+            buffer_dict.parse(JSON.stringify(llb));
             messnamed("llenviread_loadbuffers", "bang");
-        } else {
-            ll_global.patchers["buffer_host1"].getnamed("act::pres_menu").setvalueof(environment.buffer_host1.act.pres_menu)
+        } else if (environment.buffer_host1.act && environment.buffer_host1.act.pres_menu !== undefined) {
+            ll_global.patchers["buffer_host1"].getnamed("act::pres_menu").setvalueof(environment.buffer_host1.act.pres_menu);
         }
     }
 

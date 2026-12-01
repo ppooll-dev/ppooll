@@ -5362,7 +5362,7 @@
                                                                     "numoutlets": 2,
                                                                     "outlettype": [ "", "" ],
                                                                     "patching_rect": [ 149.0, 417.0, 106.0, 22.0 ],
-                                                                    "text": "mxj list.Multiplex 3"
+                                                                    "text": "v8 ll.list_multiplex 3"
                                                                 }
                                                             },
                                                             {

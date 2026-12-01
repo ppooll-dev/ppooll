@@ -1,3 +1,6 @@
+// Sync a polybuffer bank with ppooll buffers
+// used only by buffer_host
+
 autowatch = 1;
 outlets = 2;
 

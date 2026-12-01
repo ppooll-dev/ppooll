@@ -41,14 +41,16 @@ function actmenu() {
     a_menu_state = [];
     a_menu_state.push("no");
 
-    Object.keys(ll_global.state).forEach((act_name) => {
-        var inputs = ll_global.state[act_name]["inputs~"];
-        //post(a,inputs,"\n");
-        if (inputs) {
-            outlet(0, "a_menu", "append", act_name);
-            a_menu_state.push(act_name);
-        }
-    });
+    Object.keys(ll_global.state)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }))
+        .forEach((act_name) => {
+            var inputs = ll_global.state[act_name]["inputs~"];
+            //post(a,inputs,"\n");
+            if (inputs) {
+                outlet(0, "a_menu", "append", act_name);
+                a_menu_state.push(act_name);
+            }
+        });
 
     outlet(0, "a_menu", "symbol", a_item);
 }

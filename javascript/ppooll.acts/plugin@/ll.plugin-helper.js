@@ -373,9 +373,12 @@ function applyLiveState(dictName) {
 // glide. The full plugin state and the parameter selection can't be blended,
 // so they switch to the target preset at the end of the ramp.
 const SWITCH_AT = 0.99;
+// The program menu and number switch together with the full state (a program
+// number gliding through 1..16 would load every program on the way).
 function setInterpModes() {
-    out("pat", "interp", "plugin_state", "thresh", SWITCH_AT);
-    out("pat", "interp", "param_select", "thresh", SWITCH_AT);
+    ["plugin_state", "param_select", "program_files", "vst_program"].forEach((c) =>
+        out("pat", "interp", c, "thresh", SWITCH_AT),
+    );
 }
 
 //
@@ -427,9 +430,16 @@ function capture_state() {
 
 // the plugin reported a parameter change: capture once it settles
 function plugin_changed() {
-    if (!captureTask) captureTask = new Task(captureState);
+    if (!captureTask) captureTask = new Task(pluginSettled);
     captureTask.cancel();
     captureTask.schedule(CAPTURE_DELAY);
+}
+
+// the plugin has settled after changes: store its state, and check whether
+// its parameter names changed with them (e.g. an ensemble loaded in Reaktor)
+function pluginSettled() {
+    captureState();
+    refreshNames();
 }
 
 // plugin_state output: a recall (preset / environment) or our own capture.
@@ -438,6 +448,7 @@ function plugin_changed() {
 // REPEAT_WINDOW of the last one is a ramp step, not a new recall.
 const REPEAT_WINDOW = 400; // ms
 let lastStateName = null;
+let pendingState = null; // a recalled state waiting for the plugin to load
 let lastStateAt = 0;
 let skippedRepeats = 0;
 
@@ -446,6 +457,9 @@ function plugin_state_in(sel, name) {
     if (settingOwnState) return; // our own capture echoing back
     if (ownStateDict && name === ownStateDict.name) return;
     if (!currentPlug) return;
+
+    // a recall: a program menu item restored with it is only a label
+    programRecalled();
 
     // same content as what the plugin already has (our last capture / apply)
     const json = new Dict(name).stringify();
@@ -464,13 +478,31 @@ function plugin_state_in(sel, name) {
     lastStateName = name;
     lastStateAt = now;
     lastStateJson = json;
+
+    // the plugin is still loading (e.g. an environment: plugin_state comes
+    // right after the plugin is picked): apply the state once it has reported
+    // its parameters, not into a plugin that is still initialising
+    if (isCollectingParams) {
+        pendingState = new Dict();
+        pendingState.parse(json);
+        dpost("plugin still loading: state will be applied once it has loaded");
+        return;
+    }
     applyLiveState(name);
 
     // a restore can land after pattrstorage has set the flonums (e.g. at the
-    // start of a ramp): send the flonum values again shortly after
-    if (!reapplyTask) reapplyTask = new Task(reapplyFlonums);
+    // start of a ramp): send the flonum values again shortly after -- unless
+    // the restored state renamed the parameters: then the flonums are rebuilt
+    // and read their values from the plugin instead
+    if (!reapplyTask) reapplyTask = new Task(afterStateApplied);
     reapplyTask.cancel();
     reapplyTask.schedule(30);
+}
+
+function afterStateApplied() {
+    refreshNames((renamed) => {
+        if (!renamed) reapplyFlonums();
+    });
 }
 
 function reapplyFlonums() {
@@ -546,7 +578,10 @@ function updateKindUI() {
 function setProgram(n) {
     if (kind !== "vst" || !vst_AU || !currentPlug) return;
     const p = plugin();
-    if (p && typeof n === "number") p.message("int", Math.round(n));
+    if (p && typeof n === "number") {
+        p.message("int", Math.round(n));
+        refreshNamesSoon();
+    }
 }
 
 // Loadbang
@@ -654,8 +689,28 @@ function setIsOpen(state) {
     if (!currentPlug) return;
     if (state === isOpen) return;
     isOpen = state;
-    if (isOpen) openWindow();
-    else closeWindow();
+    if (!isOpen) {
+        if (openTask) openTask.cancel();
+        closeWindow();
+    } else if (isCollectingParams) {
+        // still loading (e.g. an environment: open! comes right after the
+        // plugin): collectParams() opens it once the plugin has loaded
+    } else {
+        openWindow();
+    }
+}
+
+// Open the editor a moment after a plugin has loaded / its state has been
+// applied: some plugins (Omnisphere AU) are still loading their data then
+// and crash Max if their editor is created right away.
+const OPEN_AFTER_LOAD = 1000; // ms
+let openTask = null;
+function openWhenSettled() {
+    if (!openTask) openTask = new Task(() => {
+        if (isOpen && !isCollectingParams) openWindow();
+    });
+    openTask.cancel();
+    openTask.schedule(OPEN_AFTER_LOAD);
 }
 
 //
@@ -784,7 +839,7 @@ function recreatePlugin(c_in, c_out) {
         d.parse(JSON.stringify(state));
         applyLiveState(d.name);
     }
-    if (isOpen) openWindow();
+    if (isOpen) openWhenSettled();
     // a device knows its size only once it has loaded
     if (!layoutTask) layoutTask = new Task(layoutExtended);
     layoutTask.cancel();
@@ -798,10 +853,25 @@ function getPluginType(pluginPath) {
     return path.endsWith(".component") ? 0 : 1;
 }
 
+// vst~ "prefer" value for a plugin file, or null (e.g. a name from 'auto')
+function pluginFormat(pluginPath) {
+    const path = String(pluginPath).toLowerCase();
+    if (path.endsWith(".component")) return "AudioUnit";
+    if (path.endsWith(".vst3")) return "VST3";
+    if (path.endsWith(".vst")) return "VST";
+    return null;
+}
+
 function loadIntoObject(pluginPath) {
     const p = plugin();
     if (!p) return;
     if (kind === "vst") {
+        // load the format that was picked: without this, vst~ may decide the
+        // path doesn't say which format and load another one of the same
+        // plugin (e.g. the VST3 for a .component)
+        const fmt = pluginFormat(pluginPath);
+        if (fmt) p.setattr("prefer", fmt);
+        dpost(`plug ${pluginPath}${fmt ? ` (prefer ${fmt})` : ""}`);
         p.message("plug", pluginPath);
         if (ll_global.live_ppooll_patcher) p.message("floateditorwindow", 1);
     } else {
@@ -862,6 +932,7 @@ function refreshParams() {
     out("coll", "clear");
     deleteParamObjects();
 
+    cancelNameRefresh();
     allParamNames = [];
     selectedIdx = [];
     paramNames = [];
@@ -881,7 +952,98 @@ function requestParamNames() {
 
 // the plugin reports every parameter name here (no flonums are created yet)
 function paramname(name) {
-    allParamNames.push(name);
+    if (nameRefresh && !isCollectingParams) nameRefresh.push(name);
+    else allParamNames.push(name);
+}
+
+//
+// Parameter names that change while the plugin is loaded (Reaktor and other
+// hosts-in-a-plugin rename their parameters when an ensemble / patch loads).
+// vst~ doesn't announce it, so the names are asked for again when they may
+// have changed: after the plugin settles, after a state restore, after a
+// program change, and when the selector opens. Selections are by index, so
+// the same parameters keep their flonums; renamed ones are rebuilt under the
+// new names (their values are read back from the plugin).
+//
+const NAME_REFRESH_WAIT = 100; // ms for vst~ to report all names
+let nameRefresh = null; // names arriving during a refresh
+let nameRefreshThen = []; // callbacks (renamed: bool)
+let nameTask = null;
+let nameDelayTask = null;
+
+function refreshNames(then) {
+    if (then) nameRefreshThen.push(then);
+    if (nameRefresh) return; // already asking
+    const p = plugin();
+    if (kind !== "vst" || !currentPlug || isCollectingParams || !allParamNames.length || !p) {
+        finishNameRefresh(false);
+        return;
+    }
+    nameRefresh = [];
+    p.message("params");
+    if (!nameTask) nameTask = new Task(() => finishNameRefresh(null));
+    nameTask.cancel();
+    nameTask.schedule(NAME_REFRESH_WAIT);
+}
+
+// refresh names a little later (e.g. a program is still loading)
+function refreshNamesSoon(ms = 300) {
+    if (!nameDelayTask) nameDelayTask = new Task(() => refreshNames());
+    nameDelayTask.cancel();
+    nameDelayTask.schedule(ms);
+}
+
+function cancelNameRefresh() {
+    if (nameTask) nameTask.cancel();
+    if (nameDelayTask) nameDelayTask.cancel();
+    nameRefresh = null;
+    nameRefreshThen = [];
+}
+
+function finishNameRefresh(result) {
+    let renamed = !!result;
+    if (result === null) {
+        const names = nameRefresh;
+        nameRefresh = null;
+        renamed = names && names.length ? updateNames(names) : false;
+    }
+    const callbacks = nameRefreshThen;
+    nameRefreshThen = [];
+    callbacks.forEach((fn) => fn(renamed));
+}
+
+// returns true if the names changed
+function updateNames(names) {
+    if (
+        names.length === allParamNames.length &&
+        names.every((n, i) => n === allParamNames[i])
+    )
+        return false;
+
+    const changed = names.filter((n, i) => n !== allParamNames[i]).length;
+    post(
+        `ll.plugin-helper: ${currentPlugName} renamed its parameters (${changed} changed, ${names.length} now)\n`,
+    );
+    allParamNames = names;
+
+    const sel = selectedIdx.filter((i) => i <= names.length);
+    const selNames = sel.map((i) => names[i - 1]);
+    const flonumsRenamed =
+        selNames.length !== paramNames.length ||
+        selNames.some((n, i) => n !== paramNames[i]);
+    if (flonumsRenamed) {
+        applySelection(sel); // same parameters, flonums under the new names
+    } else {
+        // only unselected names changed: keep the lookup in step
+        const selectedSet = new Set(selectedIdx);
+        out("lookup", ...names.map((name, i) => (selectedSet.has(i + 1) ? name : SKIP)));
+    }
+
+    if (selectorDraft) {
+        selectorDraft = new Set([...selectorDraft].filter((i) => i <= names.length));
+        renderSelector();
+    }
+    return true;
 }
 
 // all names are in: decide which parameters get flonums
@@ -898,6 +1060,12 @@ function collectParams() {
 
     isCollectingParams = false;
     post(`ll.plugin-helper: ${currentPlugName} has ${n} parameters\n`);
+
+    if (pendingState) {
+        dpost("applying the state recalled while the plugin was loading");
+        applyLiveState(pendingState.name);
+        pendingState = null;
+    }
     dpost(`first names: ${JSON.stringify(allParamNames.slice(0, 5))} (kind ${kind}, retries ${collectRetries})`);
 
     let sel = null;
@@ -946,7 +1114,7 @@ function collectParams() {
         openSelector("no stored selection");
     }
 
-    if (isOpen) openWindow();
+    if (isOpen) openWhenSettled();
     layoutExtended(); // e.g. a device's size is only known once it has loaded
 
     // plugin_state should describe the newly loaded plugin
@@ -1178,6 +1346,7 @@ function openSelector(reason = "") {
     } catch (e) {}
     sp.front();
     renderSelector();
+    refreshNames(); // show the plugin's current names (re-rendered if changed)
 }
 
 function cells(...args) {
@@ -1402,7 +1571,10 @@ function vst_folder(selection) {
         // Load plugin or shell subname
         // picked by hand: a param_select value left over from earlier
         // recalls must not decide which flonums this plugin gets
-        if (!ll_global.enviread && !isLoadingPreset) pendingSelection = null;
+        if (!ll_global.enviread && !isLoadingPreset) {
+            pendingSelection = null;
+            pendingState = null;
+        }
 
         if (pp.getnamed("def_shell").getvalueof() !== "none") {
             loadShellPlug(selection);
@@ -1626,49 +1798,91 @@ function invokeDialog() {
     tp.getnamed("dialog_write").message("symbol", currentProgramFile);
 }
 
+// The green menu is stored in presets and environments, but what it loads is
+// already part of the stored full state (plugin_state, applied right after
+// it). So:
+//   - picked by hand: load the program file / AU preset, or open the write dialog
+//   - restored by a recall: only show the name (no file read: plugin_state
+//     holds the sound, and the file may be gone by now)
+// A recall is recognised by plugin_state arriving within PROGRAM_RECALL_WINDOW
+// of the menu's value; environments by ll_global.enviread.
+// writepgm / writebank / write never stay in the menu, so they can't be stored.
+const WRITE_ITEMS = ["writepgm", "writebank", "write"];
+const PROGRAM_RECALL_WINDOW = 100; // ms
+let pendingProgram = null;
+let programTask = null;
+let lastRecallAt = 0; // when plugin_state last brought a recalled state
+
 function program_files(selection) {
     if (settingProgramMenu) return; // our own setsymbol / menu refresh echoing back
     if (selection === "read" || selection === "" || selection === "setsymbol")
         return;
-
     if (kind !== "vst") return;
 
-    if (selection !== "writepgm" && selection !== "writebank" && selection !== "write") {
+    const isWrite = WRITE_ITEMS.indexOf(selection) > -1;
+    if (isWrite) {
+        // show the last program again right away
+        to_program_menu("setsymbol", lastProgramMenuItem);
+    } else {
         lastProgramMenuItem = selection;
     }
 
+    // environment, or plugin_state was recalled just before (either order)
+    if (ll_global.enviread || Date.now() - lastRecallAt < PROGRAM_RECALL_WINDOW) {
+        if (!isWrite) setProgramLabel(selection);
+        return;
+    }
+
+    pendingProgram = selection;
+    if (!programTask) programTask = new Task(runPendingProgram);
+    programTask.cancel();
+    programTask.schedule(PROGRAM_RECALL_WINDOW);
+}
+
+// plugin_state arrived: the menu value that came just before it was a recall
+function programRecalled() {
+    lastRecallAt = Date.now();
+    if (pendingProgram === null) return;
+    if (programTask) programTask.cancel();
+    const sel = pendingProgram;
+    pendingProgram = null;
+    if (WRITE_ITEMS.indexOf(sel) === -1) setProgramLabel(sel);
+    dpost(`program menu: '${sel}' restored as a label only`);
+}
+
+function setProgramLabel(selection) {
+    currentProgramFile =
+        vst_AU === 1 ? ll.getExtension(ll.getExtension(selection)[0])[0] : selection;
+}
+
+function runPendingProgram() {
+    const selection = pendingProgram;
+    pendingProgram = null;
+    if (selection === null || kind !== "vst" || !currentPlug) return;
     const p = plugin();
+    if (!p) return;
 
     if (vst_AU === 1) {
-        if (selection === "writepgm" && !ll_global.enviread) {
-            program_files_ext = ".fxp";
+        if (selection === "writepgm" || selection === "writebank") {
+            program_files_ext = selection === "writepgm" ? ".fxp" : ".fxb";
             tp.getnamed("dialog_write").message(
                 "label",
-                `writepgm for ${actname} ${currentPlugName}`,
+                `${selection} for ${actname} ${currentPlugName}`,
             );
             tp.getnamed("dialog_write").message("symbol", currentProgramFile);
             return;
         }
-
-        if (selection === "writebank" && !ll_global.enviread) {
-            program_files_ext = ".fxb";
-            tp.getnamed("dialog_write").message(
-                "label",
-                `writebank for ${actname} ${currentPlugName}`,
-            );
-            tp.getnamed("dialog_write").message("symbol", currentProgramFile);
-            return;
-        }
-
+        if (selection === "write") return; // AU only
         p.message(
             "read",
             `${get_program_files_path()}/${currentPlugName}‚àè${selection}`,
         );
-        currentProgramFile = ll.getExtension(ll.getExtension(selection)[0])[0];
+        setProgramLabel(selection);
+        refreshNamesSoon();
         return;
     }
 
-    if (selection === "write" && !ll_global.enviread) {
+    if (selection === "write") {
         tp.getnamed("dialog_write").message(
             "label",
             `write aupreset for ${actname} ${currentPlugName}`,
@@ -1676,9 +1890,10 @@ function program_files(selection) {
         tp.getnamed("dialog_write").message("symbol", currentProgramFile);
         return;
     }
-
+    if (selection === "writepgm" || selection === "writebank") return; // VST only
     p.message("read", selection);
-    currentProgramFile = selection;
+    setProgramLabel(selection);
+    refreshNamesSoon();
 }
 
 function dialog_write(arg1, arg2) {
@@ -1715,10 +1930,12 @@ function reset() {
 
     deleteParamObjects();
     closeSelector();
+    cancelNameRefresh();
     allParamNames = [];
     selectedIdx = [];
     paramNames = [];
     pendingSelection = null;
+    pendingState = null;
     selectionByPlug = {};
     out("lookup", SKIP);
 

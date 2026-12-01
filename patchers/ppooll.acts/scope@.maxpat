@@ -1054,7 +1054,7 @@
                                             },
                                             {
                                                 "box": {
-                                                    "filename": "list.Multiplex.js",
+                                                    "filename": "ll.list_multiplex",
                                                     "id": "obj-3",
                                                     "maxclass": "newobj",
                                                     "numinlets": 4,
@@ -1064,9 +1064,9 @@
                                                     "saved_object_attributes": {
                                                         "parameter_enable": 0
                                                     },
-                                                    "text": "v8 list.Multiplex 4",
+                                                    "text": "v8 ll.list_multiplex 4",
                                                     "textfile": {
-                                                        "filename": "list.Multiplex.js",
+                                                        "filename": "ll.list_multiplex",
                                                         "flags": 0,
                                                         "embed": 0,
                                                         "autowatch": 1
@@ -1141,7 +1141,7 @@
                                                         "filename": "ll.list_demultiplex",
                                                         "parameter_enable": 0
                                                     },
-                                                    "text": "js ll.list_demultiplex 4",
+                                                    "text": "v8 ll.list_demultiplex 4",
                                                     "varname": "js"
                                                 }
                                             },

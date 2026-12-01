@@ -124,7 +124,7 @@
             },
             {
                 "box": {
-                    "filename": "ll.actnameV2.js",
+                    "filename": "ll.actname.js",
                     "id": "obj-1",
                     "maxclass": "newobj",
                     "numinlets": 1,
@@ -134,9 +134,9 @@
                     "saved_object_attributes": {
                         "parameter_enable": 0
                     },
-                    "text": "v8 ll.actnameV2.js #0",
+                    "text": "v8 ll.actname.js #0",
                     "textfile": {
-                        "filename": "ll.actnameV2.js",
+                        "filename": "ll.actname.js",
                         "flags": 0,
                         "embed": 0,
                         "autowatch": 1

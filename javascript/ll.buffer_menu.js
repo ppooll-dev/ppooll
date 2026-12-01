@@ -1,3 +1,5 @@
+// connect to a menu to show/select ppooll buffers
+
 autowatch = 1;
 outlets = 2;
 
