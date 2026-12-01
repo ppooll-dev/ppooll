@@ -1,0 +1,38 @@
+{
+    "pattrstorage": {
+        "name": "pat",
+        "slots": {
+            "1000": {
+                "id": 1000,
+                "data": {
+                    "fontlist": [ "Arial" ],
+                    "fontsize": [ 12 ],
+                    "height": [ 330 ],
+                    "presets": [ 0 ],
+                    "textfield": [ "this an example environment using score@\nsending to control@\n\nnote the setting in the first menu in the \"play\" section:\nit says \"pars2ppooll\" (instead of default \"audio\")\n\nevent section:\nthe params menu shows \"freq vol harm mod\"\nthat are customized names defining 4 parameters\nto each event.\n(an event is a line in the score)\n\nsee and edit these paramters with selecting an ecent:\ncmd-alt - click close to a line.\na new window appears where you could edit \nthese parameters  progresses with the function.\n!! store_sel_edit !! to make it active.\nalso here you can see/edit the (green) \"index\" for each event.\nindeces are labeled with ch1, ch2, etc.\nand define the channel to fmrm in this example \n\nyou may hide the labels with the label_menu in the \"display\" section.\n\n\n" ],
+                    "width": [ 370 ],
+                    "act::active_store": [ 0 ],
+                    "act::master": [ 0 ],
+                    "act::pres_menu": [ "ƒ score@2fmrm" ],
+                    "act::tetris_menu": [ "(tetris)" ],
+                    "act::title_menu": [ "" ]
+                }
+            }
+        },
+        "clientstate": {
+            "active": {
+                "presets": 0,
+                "act": 0,
+                "act::active_store": 0,
+                "act::master": 0,
+                "act::u751015509": 0,
+                "act::pres_menu": 0,
+                "act::tetris_menu": 0,
+                "act::title_menu": 0
+            }
+        },
+        "TEXT": {
+            "fontsize": 8
+        }
+    }
+}
