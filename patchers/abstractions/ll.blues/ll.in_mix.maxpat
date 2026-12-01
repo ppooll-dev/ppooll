@@ -13,6 +13,39 @@
         "boxes": [
             {
                 "box": {
+                    "id": "obj-30",
+                    "maxclass": "newobj",
+                    "numinlets": 1,
+                    "numoutlets": 4,
+                    "outlettype": [ "int", "float", "int", "int" ],
+                    "patching_rect": [ 264.5, 30.0, 63.0, 22.0 ],
+                    "text": "dspstate~"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-31",
+                    "maxclass": "newobj",
+                    "numinlets": 2,
+                    "numoutlets": 2,
+                    "outlettype": [ "bang", "" ],
+                    "patching_rect": [ 264.5, 60.0, 34.0, 22.0 ],
+                    "text": "sel 1"
+                }
+            },
+            {
+                "box": {
+                    "id": "obj-32",
+                    "maxclass": "comment",
+                    "numinlets": 1,
+                    "numoutlets": 0,
+                    "patching_rect": [ 335.0, 30.0, 330.0, 47.0 ],
+                    "linecount": 3,
+                    "text": "audio on / chain compiled: resend the matrix gains, so the mc.matrix~ instances created by the compile get them too (otherwise only channel 1 has them)"
+                }
+            },
+            {
+                "box": {
                     "id": "obj-17",
                     "maxclass": "message",
                     "numinlets": 2,
@@ -205,6 +238,18 @@
             }
         ],
         "lines": [
+            {
+                "patchline": {
+                    "destination": [ "obj-31", 0 ],
+                    "source": [ "obj-30", 0 ]
+                }
+            },
+            {
+                "patchline": {
+                    "destination": [ "obj-13", 0 ],
+                    "source": [ "obj-31", 0 ]
+                }
+            },
             {
                 "patchline": {
                     "destination": [ "obj-14", 0 ],

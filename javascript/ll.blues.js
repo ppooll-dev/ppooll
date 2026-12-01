@@ -1033,7 +1033,7 @@ function script_sub() {
             }
         } else {
             let llr = tp.getnamed("llr");
-            tp.remove(llr);
+            if (llr) tp.remove(llr);
         }
     }
 
