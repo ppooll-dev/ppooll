@@ -1,5 +1,10 @@
 {
-    "window": [ 536, 138, 931, 497 ],
+    "window": [ 216, 663, 958, 1210 ],
+    "presets": {
+        "patching_rect": [ 94.04686737060547, 0, 254, 15 ],
+        "hidden": 0,
+        "boxsize": 13
+    },
     "act": {
         "patching_rect": [ 0, 0, 92.04686737060547, 16 ],
         "hidden": 0
@@ -22,7 +27,7 @@
         "usetextovercolor": 0
     },
     "preset-ramp": {
-        "patching_rect": [ 350, 0, 42, 15 ],
+        "patching_rect": [ 348, 0, 44, 15 ],
         "hidden": 0,
         "bgcolor": [ 1, 1, 1, 1 ],
         "bordercolor": [ 0.5, 0.5, 0.5, 1 ],
@@ -37,7 +42,6 @@
     "buffermenu": {
         "patching_rect": [ 1, 176, 173, 19 ],
         "hidden": 0,
-        "applycolors": 0,
         "bgfillcolor": {
             "type": "color",
             "color1": [ 0.301960784313725, 0.301960784313725, 0.301960784313725, 1 ],
@@ -156,20 +160,9 @@
         "textcolor": [ 0, 0, 0, 1 ],
         "textcolornofocus": [ 0.423529, 0.423529, 0.423529, 1 ]
     },
-    "wf": {
-        "patching_rect": [ 2, 197, 369, 78 ],
-        "hidden": 0,
-        "bgcolor": [ 1, 1, 1, 1 ],
-        "fontsize": 10,
-        "gridcolor": [ 0, 0, 0, 1 ],
-        "reflectioncolor": [ 0.501961, 0.501961, 0.501961, 1 ],
-        "selectioncolor": [ 0.239216, 0.239216, 0.239216, 0.26 ],
-        "waveformcolor": [ 1, 0, 0.933333, 1 ]
-    },
     "HeadDirection": {
         "patching_rect": [ 196, 283, 89, 20 ],
         "hidden": 0,
-        "applycolors": 0,
         "bgfillcolor": {
             "type": "color",
             "color1": [ 0.376470588235294, 0.384313725490196, 0.4, 1 ],
@@ -182,24 +175,6 @@
         "elementcolor": [ 0.34902, 0.34902, 0.34902, 1 ],
         "fontsize": 10,
         "textcolor": [ 0.968627, 0.968627, 0.968627, 1 ]
-    },
-    "StartPos": {
-        "patching_rect": [ 235, 549, 52, 20 ],
-        "hidden": 1,
-        "bgcolor": [ 0.2, 0.2, 0.2, 1 ],
-        "fontsize": 10,
-        "htricolor": [ 0.929412, 0.929412, 0.352941, 1 ],
-        "textcolor": [ 0.968627, 0.968627, 0.968627, 1 ],
-        "tricolor": [ 0.501961, 0.501961, 0.501961, 1 ]
-    },
-    "EndPos": {
-        "patching_rect": [ 288, 549, 57, 20 ],
-        "hidden": 1,
-        "bgcolor": [ 0.2, 0.2, 0.2, 1 ],
-        "fontsize": 10,
-        "htricolor": [ 0.929412, 0.929412, 0.352941, 1 ],
-        "textcolor": [ 0.968627, 0.968627, 0.968627, 1 ],
-        "tricolor": [ 0.501961, 0.501961, 0.501961, 1 ]
     },
     "RandPanning": {
         "patching_rect": [ 30, 305, 89, 14 ],
@@ -217,7 +192,7 @@
     "RandomPanDepth": {
         "patching_rect": [ 26, 318, 41, 39 ],
         "hidden": 0,
-        "activedialcolor": [ 0.427451, 0.843137, 1, 1 ],
+        "activedialcolor": [ 0, 0.7294117647058823, 1, 1 ],
         "activefgdialcolor": [ 0.156863, 0.156863, 0.156863, 1 ],
         "activeneedlecolor": [ 0.156863, 0.156863, 0.156863, 1 ],
         "bordercolor": [ 0.352941, 0.352941, 0.352941, 1 ],
@@ -227,7 +202,7 @@
         "fontsize": 9.5,
         "needlecolor": [ 0.411765, 0.411765, 0.411765, 1 ],
         "panelcolor": [ 0.647059, 0.647059, 0.647059, 1 ],
-        "textcolor": [ 0.85, 0.85, 0.85, 1 ],
+        "textcolor": [ 0, 0, 0, 1 ],
         "tricolor": [ 0.156863, 0.156863, 0.156863, 1 ]
     },
     "attrui": {
@@ -252,7 +227,7 @@
         "fontsize": 9.5,
         "needlecolor": [ 0.411765, 0.411765, 0.411765, 1 ],
         "panelcolor": [ 0.647059, 0.647059, 0.647059, 1 ],
-        "textcolor": [ 0.85, 0.85, 0.85, 1 ],
+        "textcolor": [ 0, 0, 0, 1 ],
         "tricolor": [ 0.156863, 0.156863, 0.156863, 1 ]
     },
     "DensityVar": {
@@ -336,7 +311,6 @@
     "FilterMode": {
         "patching_rect": [ 239, 153, 85, 16 ],
         "hidden": 0,
-        "applycolors": 0,
         "bgfillcolor": {
             "type": "color",
             "color1": [ 0.301960784313725, 0.301960784313725, 0.301960784313725, 1 ],
@@ -506,26 +480,26 @@
         "textcolor": [ 0, 0, 0, 1 ],
         "textcolornofocus": [ 0.215686, 0.215686, 0.215686, 0.627451 ]
     },
-    "start_ms": {
-        "patching_rect": [ 252, 452, 45, 20 ],
-        "hidden": 1,
-        "bgcolor": [ 0, 0, 0, 1 ],
-        "fontsize": 10,
-        "htricolor": [ 0.87, 0.82, 0.24, 1 ],
-        "textcolor": [ 1, 1, 1, 1 ],
-        "tricolor": [ 0.75, 0.75, 0.75, 1 ]
+    "mcwf": {
+        "patching_rect": [ 0.75, 197, 393.54166662693024, 77 ],
+        "hidden": 0,
+        "bgcolor": [ 0.8, 0.8, 0.8, 0 ],
+        "inv_sel_color": 1,
+        "linecolor": [ 0, 0, 0, 1 ],
+        "selcolor": [ 0, 0, 0, 0.34 ],
+        "wfcolor": [ 1, 1, 1, 1 ]
     },
-    "lang_ms": {
-        "patching_rect": [ 309, 452, 46, 20 ],
-        "hidden": 1,
-        "bgcolor": [ 0, 0, 0, 1 ],
-        "fontsize": 10,
-        "htricolor": [ 0.87, 0.82, 0.24, 1 ],
-        "textcolor": [ 1, 1, 1, 1 ],
-        "tricolor": [ 0.75, 0.75, 0.75, 1 ]
-    },
-    "presets": {
-        "patching_rect": [ 86, 0, 264, 15 ],
-        "hidden": 0
+    "current_grain_slider": {
+        "patching_rect": [ 0, 207.5, 394, 56.5 ],
+        "hidden": 0,
+        "bgcolor": [ 1, 1, 1, 0 ],
+        "bordercolor": [ 0.5, 0.5, 0.5, 0 ],
+        "fontsize": 12,
+        "labelcolor": [ 0, 0, 0, 1 ],
+        "selectcolor": [ 0.45, 0.67, 1, 0.47 ],
+        "slidercolor": [ 1, 0, 0, 1 ],
+        "slidercolornofocus": [ 1, 0, 0, 0.55 ],
+        "textcolor": [ 0, 0, 0, 0 ],
+        "textcolornofocus": [ 0.48, 0.48, 0.48, 0 ]
     }
 }
