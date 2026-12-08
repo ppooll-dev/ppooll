@@ -1,5 +1,14 @@
 {
-    "window": [ 408, 386, 659, 668 ],
+    "window": [ 403, 386, 654, 668 ],
+    "wf": {
+        "patching_rect": [ -1, 100, 251.5, 94 ],
+        "hidden": 0,
+        "bgcolor": [ 1, 1, 1, 1 ],
+        "inv_sel_color": 1,
+        "linecolor": [ 0, 0, 0, 1 ],
+        "selcolor": [ 0.816, 0.71, 0.851, 0.529 ],
+        "wfcolor": [ 0.816, 0.71, 0.851, 1 ]
+    },
     "envelope_display": {
         "patching_rect": [ -6, 98, 262, 94 ],
         "hidden": 0,
@@ -17,15 +26,6 @@
     "act": {
         "patching_rect": [ 0, 0, 76.73046875, 16 ],
         "hidden": 0
-    },
-    "wf": {
-        "patching_rect": [ -1, 100, 251.5, 94 ],
-        "hidden": 0,
-        "bgcolor": [ 1, 1, 1, 1 ],
-        "inv_sel_color": 1,
-        "linecolor": [ 0, 0, 0, 1 ],
-        "selcolor": [ 0.816, 0.71, 0.851, 0.529 ],
-        "wfcolor": [ 0.816, 0.71, 0.851, 1 ]
     },
     "interp": {
         "patching_rect": [ 151, 62, 35, 21 ],
