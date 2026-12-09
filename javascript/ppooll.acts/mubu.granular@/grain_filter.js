@@ -10,8 +10,11 @@
 //   freq <Hz>              set frequency, output to granular
 //   q <Q>                  set Q,         output to granular
 //   gain <dB>              set gain,      output to granular
-//   mode <name>            set filter mode (see MODES below), output to granular
-//   set freq|q|gain|mode <v>   update + redraw only, no output
+//   mode <name>            off lowpass highpass resonant bandpass peaknotch
+//                          bandstop allpass lowshelf highshelf (or umenu index 0-9)
+//   filtermode / filterfreq / filterq / filtergain <v>
+//                          same as mode / freq / q / gain (MuBu attribute names)
+//   set <any of the above> <v>   update + redraw only, no output
 //   freqrange <lo> <hi>    drag/display range in Hz   (default 20 20000)
 //   qrange <lo> <hi>       drag range for Q           (default 0.1 20)
 //   gainrange <dB>         drag/display range +/- dB  (default 24)
@@ -31,6 +34,10 @@
 //
 // The curve is drawn with standard biquad (RBJ cookbook) responses as a
 // visual guide; MuBu's filter may differ in detail.
+//
+// COLOR ATTRIBUTES (inspector > Color, or messages / [attrui]):
+//   backgroundcolor gridcolor fillcolor curvecolor pointcolor   <r g b a>
+//   e.g. "backgroundcolor 0 0 0 0" for a transparent background
 
 autowatch = 1;
 inlets = 1;
@@ -40,25 +47,67 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
+// ---------- color attributes (inspector category "Color", saved with the patch) ----------
+
+const colors = {
+	backgroundcolor: [0.12, 0.12, 0.13, 1],
+	gridcolor: [1, 1, 1, 0.07],
+	fillcolor: [0.35, 0.65, 0.95, 0.22],
+	curvecolor: [0.45, 0.75, 1, 0.95],
+	pointcolor: [1, 0.8, 0.3, 1],
+};
+
+function setColor(name, a) {
+	if (a.length < 3) return;
+	colors[name] = [a[0], a[1], a[2], a.length > 3 ? a[3] : 1];
+	mgraphics.redraw();
+}
+
+// set the drawing color, optionally scaling its alpha
+function src(c, alphaScale) {
+	const k = alphaScale === undefined ? 1 : alphaScale;
+	mgraphics.set_source_rgba(c[0], c[1], c[2], c[3] * k);
+}
+
+function getbackgroundcolor() { return colors.backgroundcolor; }
+function setbackgroundcolor(...a) { setColor("backgroundcolor", a); }
+declareattribute("backgroundcolor", { getter: "getbackgroundcolor", setter: "setbackgroundcolor", type: "float", size: 4, default: [0.12, 0.12, 0.13, 1], style: "rgba", label: "Background Color", category: "Color", embed: 1 });
+
+function getgridcolor() { return colors.gridcolor; }
+function setgridcolor(...a) { setColor("gridcolor", a); }
+declareattribute("gridcolor", { getter: "getgridcolor", setter: "setgridcolor", type: "float", size: 4, default: [1, 1, 1, 0.07], style: "rgba", label: "Grid Color", category: "Color", embed: 1 });
+
+function getfillcolor() { return colors.fillcolor; }
+function setfillcolor(...a) { setColor("fillcolor", a); }
+declareattribute("fillcolor", { getter: "getfillcolor", setter: "setfillcolor", type: "float", size: 4, default: [0.35, 0.65, 0.95, 0.22], style: "rgba", label: "Fill Color", category: "Color", embed: 1 });
+
+function getcurvecolor() { return colors.curvecolor; }
+function setcurvecolor(...a) { setColor("curvecolor", a); }
+declareattribute("curvecolor", { getter: "getcurvecolor", setter: "setcurvecolor", type: "float", size: 4, default: [0.45, 0.75, 1, 0.95], style: "rgba", label: "Curve Color", category: "Color", embed: 1 });
+
+function getpointcolor() { return colors.pointcolor; }
+function setpointcolor(...a) { setColor("pointcolor", a); }
+declareattribute("pointcolor", { getter: "getpointcolor", setter: "setpointcolor", type: "float", size: 4, default: [1, 0.8, 0.3, 1], style: "rgba", label: "Point Color", category: "Color", embed: 1 });
+
 // ---------------------------------------------------------------------------
-// MODE TABLE — edit to match what mc.mubu.granular~ accepts for @filtermode.
-// Check the help patcher or an [attrui] set to filtermode for the real values.
+// MODE TABLE — matches the @filtermode values of mc.mubu.granular~.
 //   key   = what you send to this v8ui as "mode <key>"
-//   curve = which response to draw: off lowpass highpass bandpass notch
-//           peak lowshelf highshelf allpass
+//   curve = which response to draw: off lowpass highpass resonant bandpass
+//           notch peak lowshelf highshelf allpass
 //   out   = the value sent out as "filtermode <out>"
-// Numeric keys work too ("0": {...}) if you drive it from a umenu index.
+// A number is treated as an index into this list (umenu order: off = 0 ... highshelf = 9).
 // ---------------------------------------------------------------------------
 const MODES = {
 	off:       { curve: "off",       out: "off" },
 	lowpass:   { curve: "lowpass",   out: "lowpass" },
 	highpass:  { curve: "highpass",  out: "highpass" },
+	resonant:  { curve: "resonant",  out: "resonant" },
 	bandpass:  { curve: "bandpass",  out: "bandpass" },
-	notch:     { curve: "notch",     out: "notch" },
-	peak:      { curve: "peak",      out: "peak" },
+	peaknotch: { curve: "peak",      out: "peaknotch" },
+	bandstop:  { curve: "notch",     out: "bandstop" },
+	allpass:   { curve: "allpass",   out: "allpass" },
 	lowshelf:  { curve: "lowshelf",  out: "lowshelf" },
 	highshelf: { curve: "highshelf", out: "highshelf" },
-	allpass:   { curve: "allpass",   out: "allpass" },
 };
 
 let modeKey = "lowpass";
@@ -107,13 +156,17 @@ function sendDials() {
 
 // ---------- setters (no output) ----------
 
+const ALIASES = { filterfreq: "freq", filterq: "q", filtergain: "gain", filtermode: "mode" };
+
 function setParam(name, v) {
 	if (v === undefined) return false;
+	if (ALIASES[name]) name = ALIASES[name];
 	if (name === "freq") cFreq = clamp(v, 1, sr * 0.49);
 	else if (name === "q") cQ = Math.max(0.01, v);
 	else if (name === "gain") cGain = v;
 	else if (name === "mode") {
-		if (MODES[v] === undefined) {
+		if (typeof v === "number") v = Object.keys(MODES)[Math.floor(v)];
+		if (v === undefined || MODES[v] === undefined) {
 			post("grain_filter: unknown mode " + v + "\n");
 			return false;
 		}
@@ -130,6 +183,12 @@ function freq(v) { if (setParam("freq", v)) sendEngine(); }
 function q(v) { if (setParam("q", v)) sendEngine(); }
 function gain(v) { if (setParam("gain", v)) sendEngine(); }
 function mode(v) { if (setParam("mode", v)) sendEngine(); }
+
+// MuBu attribute names are accepted too, so ll.pm / pattr output can go straight in
+function filterfreq(v) { if (setParam("freq", v)) sendEngine(); }
+function filterq(v) { if (setParam("q", v)) sendEngine(); }
+function filtergain(v) { if (setParam("gain", v)) sendEngine(); }
+function filtermode(v) { if (setParam("mode", v)) sendEngine(); }
 
 function set(name, v) {
 	if (setParam(name, v)) mgraphics.redraw();
@@ -170,6 +229,9 @@ function coeffs() {
 			a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha; break;
 		case "highpass":
 			b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2;
+			a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha; break;
+		case "resonant": // bandpass with peak gain = Q (constant skirt gain)
+			b0 = cQ * alpha; b1 = 0; b2 = -cQ * alpha;
 			a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha; break;
 		case "bandpass":
 			b0 = alpha; b1 = 0; b2 = -alpha;
@@ -254,12 +316,12 @@ function paint() {
 	const off = curveType() === "off";
 
 	// background
-	mgraphics.set_source_rgba(0.12, 0.12, 0.13, 1);
+	src(colors.backgroundcolor);
 	mgraphics.rectangle(0, 0, a.w, a.h);
 	mgraphics.fill();
 
 	// grid: decades and 0 dB
-	mgraphics.set_source_rgba(1, 1, 1, 0.07);
+	src(colors.gridcolor);
 	mgraphics.set_line_width(1);
 	[100, 1000, 10000].forEach(function (f) {
 		if (f > fLo && f < fHi) {
@@ -288,19 +350,19 @@ function paint() {
 	pts.forEach(function (p) { mgraphics.line_to(p[0], p[1]); });
 	mgraphics.line_to(a.r, a.b);
 	mgraphics.close_path();
-	mgraphics.set_source_rgba(0.35, 0.65, 0.95, off ? 0.06 : 0.22);
+	src(colors.fillcolor, off ? 0.27 : 1);
 	mgraphics.fill();
 
 	mgraphics.move_to(pts[0][0], pts[0][1]);
 	for (let i = 1; i < pts.length; i++) mgraphics.line_to(pts[i][0], pts[i][1]);
-	mgraphics.set_source_rgba(0.45, 0.75, 1.0, off ? 0.3 : 0.95);
+	src(colors.curvecolor, off ? 0.32 : 1);
 	mgraphics.set_line_width(1.5);
 	mgraphics.stroke();
 
 	// control point
 	const px = freqToX(clamp(cFreq, fLo, fHi), a);
 	const py = (isGainMode() && !dragQ) ? dbToY(clamp(cGain, -gRange, gRange), a) : qToY(cQ, a);
-	mgraphics.set_source_rgba(1, 0.8, 0.3, off ? 0.4 : 1);
+	src(colors.pointcolor, off ? 0.4 : 1);
 	mgraphics.ellipse(px - 4, py - 4, 8, 8);
 	mgraphics.fill();
 }
